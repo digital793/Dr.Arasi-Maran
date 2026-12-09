@@ -112,7 +112,8 @@ ADMIN_SESSION_SECRET=your-64-char-random-secret
 1. Push this repository to GitHub (`git add . && git commit -m "..." && git push origin main`).
 2. In **Hostinger hPanel -> Websites -> Add Website -> Node.js Web App** (or connect Git repository on Cloud/VPS):
    - **Node version:** `20` or `22`
-   - **Build command:** `npm install && npm run build`
+   - **Entry file:** `index.js` (also works with `server.js` or `server/index.js`)
+   - **Build command:** `npm run build`
    - **Start command:** `npm start`
 3. Create your MySQL database in **hPanel -> Databases**, import `server/database/schema.sql` in phpMyAdmin (or run `npm run db:init`), and add your `.env` variables in Hostinger's environment settings.
 
