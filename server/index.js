@@ -183,17 +183,6 @@ app.use('/api/cms', cmsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use(apiNotFoundHandler);
 
-// Auto-build frontend if dist/ is missing (e.g. hosts that skip build command)
-if (!existsSync(distDir) && process.env.SKIP_AUTO_BUILD !== 'true') {
-  try {
-    console.log('dist/ not found — running Vite build automatically...');
-    const { build } = await import('vite');
-    await build({ configFile: resolve(__dirname, '../vite.config.js') });
-  } catch (err) {
-    console.error('Auto Vite build failed:', err.message);
-  }
-}
-
 // Serve built Vite multi-page frontend in production (or when dist/ exists)
 if (existsSync(distDir)) {
   // Server-side SEO + CMS bootstrap injection for public HTML pages
