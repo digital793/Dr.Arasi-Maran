@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Reboot Podcast | Dr. Arasi Maran</title>
+<title>Book an appointment | Dr. Arasi Maran</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -399,74 +399,147 @@ nav a[aria-current=page]{text-decoration:underline;text-decoration-thickness:2px
 @media(max-width:480px){.pg-ch{gap:4px}.pg-cb{width:44px;height:44px}.pg-ch b{font-size:18px;white-space:nowrap}.pg-fm{padding:20px 16px}.pg-cal{padding:10px}.pg-cw span{font-size:14px}.pg-d{font-size:16px}}
 @media(max-width:350px){.pg-ch b{font-size:16px}.pg-cw span{font-size:13px}}
 </style>
-<style id="pod">
-.pd-h{padding:clamp(116px,13vw,164px) 0 clamp(40px,5vw,72px);background:var(--butter)}
-.pd-h h1{font-size:clamp(44px,6.4vw,92px);line-height:1.02}.pd-h h1 em{display:block;margin-top:14px;font-style:normal;font-size:clamp(22px,2.4vw,32px);letter-spacing:-.02em;color:var(--cta)}
-.pd-hg{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(28px,5vw,80px);align-items:center}
-.pd-h .ph{aspect-ratio:1/1;min-height:0;place-items:center;background:linear-gradient(160deg,#E4D3B0,#B9A47B);color:#fff;border-radius:40px}
-.pd-h .soc{margin-top:28px;justify-content:flex-start}
-.pd-ab{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);align-items:start}
-.pd-ab h2{text-align:left}.pd-ab p{margin:0 0 18px;font-size:20px}
-.pd-ts{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
-.pd-t{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:9999px;background:var(--bg);color:var(--ink);font-weight:700;font-size:17px;transition:background .2s,color .2s}.pd-t:hover{background:var(--cta);color:#fff}
-.pd-st{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,28px);margin-top:clamp(36px,4vw,56px)}
-.pd-st div{padding:clamp(22px,2.4vw,32px);border-radius:28px;background:var(--bg)}.pd-st b{display:block;font:400 clamp(36px,4vw,54px)/1 Lexend,system-ui,sans-serif;letter-spacing:-.03em;color:var(--cta)}.pd-st span{display:block;margin-top:8px;font-size:18px}
-.pd-g{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:clamp(28px,4vw,56px);border-radius:40px;background:#14335C;color:#fff}
-.pd-g h2{text-align:left;color:#fff;font-size:clamp(28px,3.4vw,44px);max-width:20ch}.pd-g p{margin:12px 0 0;font-size:19px;color:#D6E4F5;max-width:46ch}
-@media(max-width:1000px){.pd-hg,.pd-ab{grid-template-columns:minmax(0,1fr)}.pd-h .ph{aspect-ratio:16/10}}
-@media(max-width:760px){.pd-st{grid-template-columns:1fr}.pd-g .btn{width:100%}}
-</style>
-</head><body class="pg">
+<script type="module" src="/src/js/api-client.js"></script>
+<script type="module" src="/src/js/cms-runtime.js"></script>
+</head><body class="pg pg-nobar">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="a" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="e" viewBox="0 0 56 28"><path d="M1 15h14l4-5 6 16 6-25 6 17 4-3h14"/></symbol></svg>
 <header id="hd" class="on"><div class="hb"><a class="logo" href="index.html">Logo</a>
-<nav id="nv" aria-label="Main"><a href="about v2.html">About</a><a href="treatments.html">Treatments</a><a href="technology.html">Technology</a><a href="heart-health v3 best.html">Heart Health</a><a href="podcast.html" aria-current="page">Podcast</a><a href="book-appointment v2.html">Contact</a></nav>
-<a class="btn wh" href="book-appointment v2.html" style="min-height:48px">Book an Appointment</a><button id="mb" aria-expanded="false" aria-controls="nv">Menu</button></div></header>
+<nav id="nv" aria-label="Main"><a href="about.html">About</a><a href="treatments.html">Treatments</a><a href="technology.html">Technology</a><a href="heart-health.html">Heart Health</a><a href="podcast.html">Podcast</a><a href="book-appointment.html" aria-current="page">Contact</a></nav>
+<a class="btn wh" href="book-appointment.html" style="min-height:48px">Book an Appointment</a><button id="mb" aria-expanded="false" aria-controls="nv">Menu</button></div></header>
 <main id="top">
-<section class="pd-h"><div class="w pd-hg"><div><a class="pg-crumb" href="index.html">&larr; Back to home</a><h1>The Reboot Podcast<em>Hosted by Dr. Maran</em></h1><p class="pg-lead">Straight conversations on heart health, nutrition and metabolism. No jargon, no hype, just what is worth knowing.</p><div class="soc"><a href="#podcast" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/></svg><span class="vh">YouTube</span></a><a href="#podcast" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/></svg><span class="vh">Instagram</span></a><a href="#podcast" aria-label="Spotify" title="Spotify"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M6.8 9.4c3.6-1 7.4-.7 10.4 1M7.4 12.7c3-.8 6-.5 8.6.9M8 15.8c2.4-.6 4.7-.4 6.8.7"/></svg><span class="vh">Spotify</span></a><a href="#podcast" aria-label="Apple Podcasts" title="Apple Podcasts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="2"/><path d="M12 13.5v6.5M9.8 20h4.4"/><path d="M7.5 15.2A6 6 0 1 1 16.5 15.2"/><path d="M5 17.6a9 9 0 1 1 14 0"/></svg><span class="vh">Apple Podcasts</span></a><a href="#podcast" aria-label="Substack" title="Substack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M5 8.5h14M5 13h14v8l-7-4.2L5 21z"/></svg><span class="vh">Substack</span></a></div></div><div class="ph">Podcast cover image</div></div></section>
-<section id="episodes" style="background:var(--butter)"><div class="w"><h2>Latest episodes</h2><p class="lead">One episode plays at a time. Pick any other from the list.</p>
-<div class="rb" id="rb"><div><div class="rb-st pa" id="rbSt"><div class="rb-yt"><div id="rbYT"></div></div><div class="rb-ph" id="rbPh">Video placeholder. Set a YouTube video ID on each episode below.</div><span class="rb-now" id="rbNow">Now playing</span><button class="rb-ctl" id="rbCtl" type="button" aria-label="Pause video"><i aria-hidden="true"></i></button><div class="rb-bar" aria-hidden="true"><i id="rbBar"></i></div></div>
-<div class="rb-cap"><h3 id="rbT">[Episode title 1]</h3><p id="rbG">[Guest name], [date]</p></div></div>
-<ul class="rb-list" id="rbL" aria-label="Episodes"><li><button class="rb-it" type="button" data-yt="" data-t="[Episode title 1]" data-g="[Guest name], [date]"><span class="rb-th" aria-hidden="true"></span><span><span class="rb-tag"></span><b>[Episode title 1]</b><span>[Guest name], [date]</span></span><i class="rb-pg" aria-hidden="true"></i></button></li><li><button class="rb-it" type="button" data-yt="" data-t="[Episode title 2]" data-g="[Guest name], [date]"><span class="rb-th" aria-hidden="true"></span><span><span class="rb-tag"></span><b>[Episode title 2]</b><span>[Guest name], [date]</span></span><i class="rb-pg" aria-hidden="true"></i></button></li><li><button class="rb-it" type="button" data-yt="" data-t="[Episode title 3]" data-g="[Guest name], [date]"><span class="rb-th" aria-hidden="true"></span><span><span class="rb-tag"></span><b>[Episode title 3]</b><span>[Guest name], [date]</span></span><i class="rb-pg" aria-hidden="true"></i></button></li><li><button class="rb-it" type="button" data-yt="" data-t="[Episode title 4]" data-g="[Guest name], [date]"><span class="rb-th" aria-hidden="true"></span><span><span class="rb-tag"></span><b>[Episode title 4]</b><span>[Guest name], [date]</span></span><i class="rb-pg" aria-hidden="true"></i></button></li></ul></div>
-</div></section>
-<section><div class="w"><div class="pd-ab"><div><h2>About the show</h2></div><div><p>The Reboot Podcast is where Dr. Maran sits down with specialists and everyday patients to talk about keeping the heart, and the body around it, in good shape.</p><p>Each episode is built around one question people really ask, and ends with something you can act on that week.</p><div class="pd-ts"><span class="pd-t">Heart health</span><span class="pd-t">Nutrition</span><span class="pd-t">Metabolism</span><span class="pd-t">Women&rsquo;s health</span><span class="pd-t">Prevention</span><span class="pd-t">Myths, busted</span></div></div></div>
-<div class="pd-st"><div><b>[00]</b><span>Episodes</span></div><div><b>[0.0K]</b><span>Listeners and viewers</span></div><div><b>[Weekly]</b><span>New episodes</span></div></div></div></section>
-<section class="alt"><div class="w"><div class="pd-g"><div><h2>Have a question for the show?</h2><p>Send the questions you want Dr. Maran to answer in a future episode.</p></div><a class="btn wh" href="mailto:[podcast email]">Send a question</a></div></div></section>
-<section class="band"><div class="w"><h2>Ready to talk about your heart health?</h2><div class="cta cc"><a class="btn wh" href="book-appointment.html?hospital=apollo">Book at Apollo Hospitals</a><a class="btn wh" href="book-appointment.html?hospital=kaveri">Book at Kaveri Hospital</a></div></div></section>
+<section class="alt pg-top"><div class="w">
+<a class="pg-crumb" href="index.html">&larr; Back to home</a>
+<h1>Book an appointment</h1>
+<p class="pg-lead">Choose a hospital, pick a day and time that suits you, and tell us how to reach you. The appointment desk will confirm your slot.</p>
+<div class="pg-bf">
+<div class="pg-fm">
+<form id="bf" novalidate>
+<!-- To send this to a real inbox or CRM, set ENDPOINT in the script below. Available days and times come from OPD in the script: replace with the real OPD schedule, or connect it to a live calendar. -->
+<fieldset class="pg-fs"><legend><i>1</i>Choose a hospital</legend>
+<div class="pg-hs" role="radiogroup" aria-describedby="bf-hse"><div class="pg-ho"><input type="radio" name="hospital" id="bf-h-apollo" value="apollo"><label for="bf-h-apollo"><b>Apollo Hospitals</b><span>Chennai</span></label></div><div class="pg-ho"><input type="radio" name="hospital" id="bf-h-kaveri" value="kaveri"><label for="bf-h-kaveri"><b>Kaveri Hospital</b><span>Chennai</span></label></div></div>
+<p class="pg-ee" id="bf-hse" role="alert"></p></fieldset>
+<fieldset class="pg-fs"><legend><i>2</i>Pick a date and time</legend>
+<p class="pg-cn" id="bf-cn">Choose a hospital first to see its available days.</p>
+<div class="pg-cal off" id="bf-cal">
+<div class="pg-ch"><button type="button" class="pg-cb" id="bf-prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><b id="bf-mo" aria-live="polite"></b><button type="button" class="pg-cb" id="bf-next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+<div class="pg-cw" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+<div class="pg-cg" id="bf-grid" role="group" aria-labelledby="bf-mo"></div>
+<p class="pg-lg"><span><i></i>Available</span><span><i class="x"></i>Not available</span><span><i class="t"></i>Today</span></p>
+</div>
+<div class="pg-slw" id="bf-slw" hidden><p class="pg-lb" id="bf-sll"></p><div id="bf-sw"></div></div>
+<p class="pg-pick" id="bf-pick" hidden></p>
+<div class="pg-ck pg-flx"><input type="checkbox" id="bf-flex" name="flexible"><label for="bf-flex">I am flexible. Let the appointment desk suggest a time.</label></div>
+<p class="pg-ee" id="bf-cal-e" role="alert"></p>
+</fieldset>
+<fieldset class="pg-fs"><legend><i>3</i>About you</legend>
+<div class="pg-fr"><div class="pg-f"><label for="bf-name">Full name</label><input type="text" id="bf-name" name="name" autocomplete="name" aria-describedby="bf-name-e" placeholder="Your name"><span class="pg-e" id="bf-name-e" role="alert"></span></div>
+<div class="pg-f"><label for="bf-phone">Phone number</label><input type="tel" id="bf-phone" name="phone" autocomplete="tel" inputmode="tel" aria-describedby="bf-phone-e" placeholder="+91 00000 00000"><span class="pg-e" id="bf-phone-e" role="alert"></span></div></div>
+<div class="pg-f"><label for="bf-email">Email <small>(optional)</small></label><input type="email" id="bf-email" name="email" autocomplete="email" aria-describedby="bf-email-e" placeholder="you@example.com"><span class="pg-e" id="bf-email-e" role="alert"></span></div>
+<div class="pg-f" role="radiogroup" aria-labelledby="bf-pt"><span class="pg-lb" id="bf-pt">Have you seen Dr. Maran before?</span><div class="pg-sg"><div><input type="radio" name="patient" id="bf-pn" value="New patient" checked><label for="bf-pn">No, first visit</label></div><div><input type="radio" name="patient" id="bf-pr" value="Returning patient"><label for="bf-pr">Yes, I am a returning patient</label></div></div></div>
+</fieldset>
+<fieldset class="pg-fs"><legend><i>4</i>Your visit</legend>
+<div class="pg-f"><label for="bf-why">What would you like help with?</label><select id="bf-why" name="reason"><option>First consultation</option><option>Follow-up visit</option><option>Second opinion</option><option>Planning a procedure</option><option>Something else</option></select></div>
+<div class="pg-f"><label for="bf-msg">Anything else we should know? <small>(optional)</small></label><textarea id="bf-msg" name="message" placeholder="For example, your symptoms or a recent report"></textarea></div>
+<div class="pg-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>
+<div class="pg-f"><div class="pg-ck"><input type="checkbox" id="bf-consent" name="consent" aria-describedby="bf-consent-e"><label for="bf-consent">I agree that the appointment desk may contact me about this request.</label></div><span class="pg-e" id="bf-consent-e" role="alert"></span></div>
+</fieldset>
+<div class="pg-sub"><button class="btn p" type="submit">Send request</button></div>
+<p class="pg-ee" id="bf-err" role="alert"></p>
+<p class="pg-note">The time you pick is a request until the desk confirms it. This form is for appointment requests only. In an emergency, call your local emergency number.</p>
+</form>
+<div class="pg-ok" id="bok" hidden tabindex="-1"><div class="pg-okic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2 id="bok-h">Thank you, <span id="bok-n"></span></h2><p>We have received your request. The appointment desk at <b id="bok-hn"></b> will contact you on <b id="bok-ph"></b> to confirm.</p>
+<dl class="pg-sm"><dt>Hospital</dt><dd id="bok-s1"></dd><dt>Requested time</dt><dd id="bok-s2"></dd><dt>Reason</dt><dd id="bok-s3"></dd></dl>
+<div class="pg-ac" id="bok-ac" hidden><h3>Add it to your calendar</h3><p>Save the time you asked for so you do not forget. It is not confirmed until the desk contacts you.</p><div class="cta"><a class="btn s" id="ac-g" target="_blank" rel="noopener">Google Calendar</a><a class="btn s" id="ac-o" target="_blank" rel="noopener">Outlook</a><button class="btn s" type="button" id="ac-i">Apple and others (.ics)</button></div></div>
+<div class="cta" style="margin-top:28px"><a class="btn p" href="index.html">Back to home</a><button class="btn s" type="button" id="bok-again">Send another request</button></div></div>
+</div>
+<aside class="pg-as" id="bas" aria-label="Hospital details">
+<div class="card"><div class="ph" id="ahp" data-cms-has-img="1"><img class="cms-slot-img" src="/assets/images/doctor-portrait.webp" alt="Dr. Arasi Maran OPD Clinic" style="object-position:50% 20%"></div><h3 id="ahn">Your hospital</h3><p class="pg-asn">Choose a hospital to see its address, OPD hours and appointment desk.</p>
+<div class="pg-asd"><dl><dt>Address</dt><dd id="aha">Greams Road or Alwarpet, Chennai</dd><dt>OPD days and hours</dt><dd id="aho">Mon – Sat (Hospital OPD Hours)</dd><dt>Appointment desk</dt><dd id="ahd">+91 44 2829 0200 / +91 44 4000 6000</dd><dt>Your time</dt><dd id="aht">Not chosen yet</dd></dl>
+<div class="cta"><a class="btn p" href="#">Call Appointment Desk</a><a class="btn s" href="#">WhatsApp</a></div></div></div>
+<div class="pg-nx"><h3>What happens next</h3><ol><li>You send this request.</li><li>The appointment desk contacts you to confirm a date and time.</li><li>You visit Dr. Maran at your chosen hospital.</li></ol></div>
+</aside></div></div></section>
 </main>
 <footer id="ft"><div class="w">
 <svg class="ft-ec" viewBox="0 0 1700 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="t" id="fe1"/><path class="m" id="fe2" pathLength="1"/></svg>
 <div class="ft-top"><div class="ft-br"><a class="logo" href="index.html">Logo</a><p>Interventional cardiologist at Apollo Hospitals and Kaveri Hospital, Chennai.</p><div class="ft-so"><a href="#" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/></svg></a><a href="#" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/></svg></a><a href="#" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 10.5V16M8 7.6v.1M12 16v-5.5M12 12.8c0-1.4 1-2.3 2.2-2.3s1.8.9 1.8 2.3V16"/></svg></a><a href="#" aria-label="Substack" title="Substack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M5 8.5h14M5 13h14v8l-7-4.2L5 21z"/></svg></a></div></div>
 <div role="navigation" aria-label="Footer"><ul class="ft-nv"><li><a href="about.html">About<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></a></li><li><a href="index.html#expertise">Expertise<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></a></li><li><a href="heart-health.html">Heart Health<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></a></li><li><a href="podcast.html">Podcast<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></a></li><li><a href="index.html#blog">Blog<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></a></li></ul></div>
-<div class="ft-ctl"><a class="ft-ct" href="book-appointment.html?hospital=apollo"><div><b>Apollo Hospitals</b><span>[Phone number]</span></div><span class="ar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></span></a><a class="ft-ct" href="book-appointment.html?hospital=kaveri"><div><b>Kaveri Hospital</b><span>[Phone number]</span></div><span class="ar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></span></a><a class="ft-ct" href="book-appointment.html"><div><b>General enquiry</b><span>[Email address]</span></div><span class="ar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></span></a></div></div>
+<div class="ft-ctl"><a class="ft-ct" href="book-appointment.html?hospital=apollo"><div><b>Apollo Hospitals</b><span>+91 44 2829 0200</span></div><span class="ar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></span></a><a class="ft-ct" href="book-appointment.html?hospital=kaveri"><div><b>Kaveri Hospital</b><span>+91 44 4000 6000</span></div><span class="ar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></span></a><a class="ft-ct" href="book-appointment.html"><div><b>General enquiry</b><span>appointments@drarasimaran.com</span></div><span class="ar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></span></a></div></div>
 <svg class="ft-wm" id="ftw" viewBox="0 0 1200 230" role="img" aria-label="Dr. Arasi Maran"><defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="#82CFFD"/><stop offset="1" stop-color="#FFF6DC"/></linearGradient><radialGradient id="wr"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="wk" maskUnits="userSpaceOnUse" x="-200" y="-100" width="1600" height="500"><circle id="wc" cx="-500" cy="115" r="300" fill="url(#wr)"/></mask></defs>
 <text class="o" x="0" y="190" textLength="1200" lengthAdjust="spacingAndGlyphs">Dr. Arasi Maran</text><text class="f" id="wf" x="0" y="190" textLength="1200" lengthAdjust="spacingAndGlyphs" mask="url(#wk)">Dr. Arasi Maran</text></svg>
 <div class="ft-bt"><p class="fine">This website offers general information and does not replace medical advice. In an emergency, call your local emergency number. &copy; 2026 Dr. Arasi Maran. Privacy Policy, Medical Disclaimer.</p><a class="ft-up" href="#top" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#a"/></svg></a></div>
 </div></footer>
-<div class="bar"><a class="btn s" href="#">Call</a><a class="btn p" href="book-appointment.html">Book Appointment</a></div>
 <script>
 const h=document.getElementById('hd'),m=document.getElementById('mb'),n=document.getElementById('nv'),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 m.onclick=()=>{const o=n.classList.toggle('open');m.setAttribute('aria-expanded',o)};
 n.onclick=e=>{if(e.target.tagName=='A'){n.classList.remove('open');m.setAttribute('aria-expanded',false)}};
-/* Reboot podcast: one episode plays in the large frame (muted autoplay while in view), the rest wait in the list. When the current one ends, the next starts. */
-{const sec=document.getElementById('podcast'),st=document.getElementById('rbSt'),its=[...document.querySelectorAll('.rb-it')],bar=document.getElementById('rbBar'),ctl=document.getElementById('rbCtl'),tt=document.getElementById('rbT'),gg=document.getElementById('rbG'),ph=document.getElementById('rbPh');
-const DEMO=8000;let cur=0,playing=false,userPause=rm,inView=false,yp=null,ytOk=false,raf=0,el=0,last=0;
-const isYT=()=>!!its[cur].dataset.yt;
-function ytLoad(cb){if(window.YT&&YT.Player)return cb();const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);const p=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{p&&p();cb()}}
-function ytShow(){ytLoad(()=>{const id=its[cur].dataset.yt;if(!isYT()||its[cur].dataset.yt!==id)return;if(yp){yp.loadVideoById(id);if(!playing)yp.pauseVideo();return}
-yp=new YT.Player('rbYT',{videoId:id,playerVars:{autoplay:1,mute:1,playsinline:1,rel:0,modestbranding:1},events:{onReady:e=>{e.target.mute();ytOk=true;playing?e.target.playVideo():e.target.pauseVideo()},onStateChange:e=>{if(e.data===0)next()}}})})}
-function tick(t){if(!playing||isYT())return;el+=t-last;last=t;const p=Math.min(el/DEMO,1);bar.style.width=p*100+'%';its[cur].querySelector('.rb-pg').style.width=p*100+'%';if(p>=1){next();return}raf=requestAnimationFrame(tick)}
-function show(i){cur=(i+its.length)%its.length;el=0;cancelAnimationFrame(raf);
-its.forEach((x,j)=>{x.classList.toggle('on',j==cur);x.setAttribute('aria-current',j==cur?'true':'false');x.querySelector('.rb-pg').style.width='0';x.querySelector('.rb-tag').textContent=j==cur?'Now playing':(j==(cur+1)%its.length?'Up next':'')});
-bar.style.width='0';tt.textContent=its[cur].dataset.t;gg.textContent=its[cur].dataset.g;
-st.classList.toggle('yt',isYT());ph.textContent=its[cur].dataset.t+' (placeholder video)';
-if(isYT())ytShow();else if(yp&&ytOk)yp.pauseVideo();apply()}
-function apply(){const go=inView&&!userPause;playing=go;st.classList.toggle('pa',!go);ctl.setAttribute('aria-label',go?'Pause video':'Play video');
-if(isYT()){if(yp&&ytOk)go?yp.playVideo():yp.pauseVideo()}else{cancelAnimationFrame(raf);if(go){last=performance.now();raf=requestAnimationFrame(tick)}}}
-function next(){show(cur+1)}
-its.forEach((x,i)=>x.onclick=()=>{userPause=false;show(i)});
-ctl.onclick=()=>{userPause=!userPause;apply()};
-new IntersectionObserver(es=>es.forEach(x=>{inView=x.isIntersecting;apply()}),{threshold:.45}).observe(st);
-show(0)}
+/* Booking flow: hospital, calendar, time slots, form, add-to-calendar */
+{const H={apollo:{n:'Apollo Hospitals',a:'21, Greams Lane, Off Greams Road, Chennai',o:'Mon – Fri · 9:00 AM – 1:00 PM',d:'Apollo Cardiac OPD Desk, +91 44 2829 0200'},kaveri:{n:'Kauvery Hospital',a:'81, TTK Road, Alwarpet, Chennai',o:'Mon – Sat · 3:00 PM – 7:00 PM',d:'Kauvery Cardiology Desk, +91 44 4000 6000'}},
+/* PLACEHOLDER OPD schedule. days: 0=Sun..6=Sat. ranges: [start,end] in minutes from midnight; slots are 30 minutes. Replace with the real OPD timings. */
+OPD={apollo:{days:[1,2,3,4,5,6],ranges:[[540,780],[840,1020],[1020,1140]]},kaveri:{days:[1,3,5],ranges:[[540,780],[840,1020]]}},
+/* Hook for live availability: return the start times already taken, for example ['10:30','11:00'], from a calendar or booking API. */
+busyCache={},getBusy=(k,ds)=>busyCache[k+'|'+ds]||[],
+loadBusy=(k,ds)=>{if(!k||!ds||busyCache[k+'|'+ds])return;fetch('/api/appointments/availability?hospital='+encodeURIComponent(k)+'&date='+encodeURIComponent(ds)).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.bookedSlots)){busyCache[k+'|'+ds]=d.bookedSlots;if(hosp===k&&sel.date===ds)renderSlots()}}).catch(()=>{})},
+HORIZON=60,ENDPOINT='/api/appointments',$=id=>document.getElementById(id),f=$('bf'),ok=$('bok'),grid=$('bf-grid'),hs=[...f.querySelectorAll('input[name=hospital]')];
+const p2=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),
+ist=()=>{const d=new Date();return new Date(d.getTime()+(330+d.getTimezoneOffset())*60000)},
+parse=ds=>{const [y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d)},
+t12=t=>{const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+p2(m)+' '+(h<12?'AM':'PM')},
+long=ds=>parse(ds).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
+mm=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+let hosp=null,sel={date:null,time:null},now=ist(),today=ymd(now),view={y:now.getFullYear(),m:now.getMonth()},maxD=new Date(now.getFullYear(),now.getMonth(),now.getDate()+HORIZON);
+const slotsFor=(k,ds)=>{const o=OPD[k],busy=getBusy(k,ds),out=[];const nm=now.getHours()*60+now.getMinutes();
+o.ranges.forEach(([a,b])=>{for(let t=a;t+30<=b;t+=30){const s=p2(Math.floor(t/60))+':'+p2(t%60);if(busy.includes(s))continue;if(ds==today&&t<nm+60)continue;out.push(s)}});return out};
+const isOpen=ds=>{if(!hosp)return false;const d=parse(ds);if(ds<today||d>maxD)return false;return OPD[hosp].days.includes(d.getDay())&&slotsFor(hosp,ds).length>0};
+const arrow=$('bf-prev'),next=$('bf-next');
+function pick(){const el=$('bf-pick'),a=$('aht');if(sel.date&&sel.time){el.hidden=false;el.textContent=long(sel.date)+' at '+t12(sel.time)+' · '+H[hosp].n;a.textContent=long(sel.date)+', '+t12(sel.time)}else{el.hidden=true;a.textContent=$('bf-flex').checked?'The desk will suggest a time':'Not chosen yet'}}
+function render(){const first=new Date(view.y,view.m,1),days=new Date(view.y,view.m+1,0).getDate();
+$('bf-mo').textContent=first.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+let h='';for(let i=0;i<first.getDay();i++)h+='<span></span>';
+for(let d=1;d<=days;d++){const ds=view.y+'-'+p2(view.m+1)+'-'+p2(d),op=isOpen(ds),on=sel.date==ds;
+h+='<button type="button" class="pg-d'+(op?' av':'')+(ds==today?' td':'')+'" data-d="'+ds+'" aria-pressed="'+on+'" aria-label="'+long(ds)+(op?'':', not available')+'"'+(op?'':' disabled')+'>'+d+'</button>'}
+grid.innerHTML=h;arrow.disabled=view.y==now.getFullYear()&&view.m==now.getMonth();next.disabled=new Date(view.y,view.m+1,1)>maxD}
+function renderSlots(){const w=$('bf-slw');if(!sel.date||!hosp){w.hidden=true;return}
+const all=slotsFor(hosp,sel.date),g={Morning:[],Afternoon:[],Evening:[]};all.forEach(t=>{const m=mm(t);g[m<720?'Morning':m<1020?'Afternoon':'Evening'].push(t)});
+$('bf-sll').textContent='Available times on '+long(sel.date);let h='';
+Object.keys(g).forEach(k=>{if(g[k].length)h+='<p class="pg-gl">'+k+'</p><div class="pg-sg pg-ts">'+g[k].map(t=>'<div><input type="radio" name="slot" id="sl-'+t.replace(':','')+'" value="'+t+'"'+(sel.time==t?' checked':'')+'><label for="sl-'+t.replace(':','')+'">'+t12(t)+'</label></div>').join('')+'</div>'});
+$('bf-sw').innerHTML=h;w.hidden=false}
+function reset(keepFlex){sel={date:null,time:null};if(!keepFlex)$('bf-flex').checked=false;$('bf-cal').classList.toggle('off',!hosp||$('bf-flex').checked);renderSlots();pick();render()}
+function setHosp(k){hosp=k;const d=H[k];$('ahn').textContent=d.n+', Chennai';if(!$('ahp').hasAttribute('data-cms-has-img'))$('ahp').textContent=d.n+' photo';$('aha').textContent=d.a;$('aho').textContent=d.o;$('ahd').textContent=d.d;$('bas').classList.add('sel');
+$('bf-cn').textContent='Showing available days at '+d.n+'. Pick a day, then a time.';$('bf-hse').textContent='';
+if(sel.date&&!isOpen(sel.date))sel={date:null,time:null};else if(sel.date&&sel.time&&!slotsFor(k,sel.date).includes(sel.time))sel.time=null;
+$('bf-cal').classList.toggle('off',$('bf-flex').checked);renderSlots();pick();render()}
+hs.forEach(r=>r.onchange=()=>setHosp(r.value));
+grid.addEventListener('click',e=>{const b=e.target.closest('.pg-d');if(!b||b.disabled)return;sel={date:b.dataset.d,time:null};$('bf-cal-e').textContent='';loadBusy(hosp,sel.date);render();renderSlots();pick();const fb=grid.querySelector('[data-d="'+sel.date+'"]');fb&&fb.focus()});
+grid.addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(!k||!e.target.dataset.d)return;e.preventDefault();const d=parse(e.target.dataset.d);d.setDate(d.getDate()+k);const t=grid.querySelector('[data-d="'+ymd(d)+'"]:not(:disabled)');if(t)t.focus()});
+$('bf-sw').addEventListener('change',e=>{if(e.target.name!='slot')return;sel.time=e.target.value;$('bf-cal-e').textContent='';pick()});
+arrow.onclick=()=>{view.m--;if(view.m<0){view.m=11;view.y--}render()};next.onclick=()=>{view.m++;if(view.m>11){view.m=0;view.y++}render()};
+$('bf-flex').onchange=()=>{const fl=$('bf-flex').checked;if(fl){sel={date:null,time:null};renderSlots()}$('bf-cal').classList.toggle('off',fl||!hosp);$('bf-cal-e').textContent='';pick();render()};
+window.addEventListener("cms:ready",e=>{const list=e.detail&&e.detail.hospitals;if(!Array.isArray(list))return;list.forEach(item=>{if(H[item.slug]){H[item.slug]={n:item.name,a:item.address,o:item.opdHours,d:item.phone}}if(OPD[item.slug]&&Array.isArray(item.opdDays)&&item.opdDays.length){OPD[item.slug]={days:item.opdDays,ranges:Array.isArray(item.opdRanges)&&item.opdRanges.length?item.opdRanges:OPD[item.slug].ranges}}});if(hosp)setHosp(hosp)});const qs=new URLSearchParams(location.search),q=qs.get('hospital'),qr=qs.get('reason');if(qr==='second-opinion'&&$('bf-why')){$('bf-why').value='Second opinion'}if(H[q]){hs.find(r=>r.value==q).checked=true;setHosp(q)}else render();
+const err=(id,msg)=>{const w=$(id).closest('.pg-f');w.classList.toggle('er',!!msg);w.querySelector('.pg-e').textContent=msg||'';$(id).setAttribute('aria-invalid',!!msg)};
+['bf-name','bf-phone','bf-email'].forEach(id=>$(id).addEventListener('input',()=>err(id,'')));$('bf-consent').addEventListener('change',()=>err('bf-consent',''));
+f.addEventListener('submit',e=>{e.preventDefault();const bad=[];const chk=(c,id,m)=>{err(id,c?'':m);if(!c)bad.push($(id))};
+const hv=f.querySelector('input[name=hospital]:checked');$('bf-hse').textContent=hv?'':'Please choose a hospital.';if(!hv)bad.push(hs[0]);
+const fl=$('bf-flex').checked,okT=fl||(sel.date&&sel.time);$('bf-cal-e').textContent=okT?'':(hv&&sel.date?'Please pick a time for '+long(sel.date)+'.':'Please pick a date and time, or tick the box to let the desk suggest one.');
+if(!okT)bad.push(hv?(grid.querySelector('.pg-d[aria-pressed=true]')||grid.querySelector('.pg-d:not(:disabled)')||$('bf-flex')):$('bf-flex'));
+chk($('bf-name').value.trim().length>1,'bf-name','Please enter your full name.');
+const pv=$('bf-phone').value,pd=pv.replace(/\D/g,'');chk(/^[+()\-.\s\d]+$/.test(pv)&&pd.length>=7&&pd.length<=15,'bf-phone','Please enter a valid phone number.');
+const em=$('bf-email').value.trim();chk(!em||/^\S+@\S+\.\S+$/.test(em),'bf-email','Please enter a valid email address, or leave it empty.');
+chk($('bf-consent').checked,'bf-consent','Please tick this box so the desk can contact you.');
+if(bad.length){bad[0].focus();return}
+const fd=Object.fromEntries(new FormData(f).entries());fd.date=fl?'':sel.date;fd.time=fl?'':sel.time;fd.flexible=fl;delete fd.slot;if(fd.company)return done(fd,hv);
+const fin=()=>done(fd,hv);
+if(ENDPOINT){$('bf-err').textContent='';fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fd)}).then(r=>{if(!r.ok)throw 0;fin()}).catch(()=>{$('bf-err').textContent='Sorry, something went wrong. Please try again, or call the appointment desk.'})}else fin()});
+const utc=(ds,t,add)=>{const [y,mo,d]=ds.split('-').map(Number),[h,mi]=t.split(':').map(Number);return new Date(Date.UTC(y,mo-1,d,h,mi+add)-330*60000)},
+cs=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),enc=encodeURIComponent;
+function done(fd,hv){const k=hv.value,n=H[k].n,nm=fd.name.trim().split(/\s+/)[0];$('bok-n').textContent=nm;$('bok-hn').textContent=n;$('bok-ph').textContent=fd.phone;
+$('bok-s1').textContent=n+', Chennai';$('bok-s2').textContent=fd.date?long(fd.date)+' at '+t12(fd.time):'Flexible. The desk will suggest a time.';$('bok-s3').textContent=fd.reason+' ('+fd.patient.toLowerCase()+')';
+const ac=$('bok-ac');ac.hidden=!fd.date;
+if(fd.date){const s=utc(fd.date,fd.time,0),e=utc(fd.date,fd.time,30),ti='Appointment request: Dr. Arasi Maran',de='Requested time at '+n+'. Not confirmed until the appointment desk contacts you.',lo=n+', Chennai';
+$('ac-g').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+enc(ti)+'&dates='+cs(s)+'/'+cs(e)+'&details='+enc(de)+'&location='+enc(lo);
+$('ac-o').href='https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject='+enc(ti)+'&startdt='+enc(s.toISOString())+'&enddt='+enc(e.toISOString())+'&body='+enc(de)+'&location='+enc(lo);
+$('ac-i').onclick=()=>{const x=v=>v.replace(/[,;]/g,'\\$&'),ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dr Arasi Maran//Booking//EN','BEGIN:VEVENT','UID:'+Date.now()+'@drarasimaran','DTSTAMP:'+cs(new Date()),'DTSTART:'+cs(s),'DTEND:'+cs(e),'SUMMARY:'+x(ti),'LOCATION:'+x(lo),'DESCRIPTION:'+x(de),'END:VEVENT','END:VCALENDAR'].join('\r\n'),u=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})),a=document.createElement('a');a.href=u;a.download='appointment-request.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}}
+f.hidden=true;ok.hidden=false;ok.focus();ok.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'})}
+$('bok-again').onclick=()=>{f.reset();hosp=null;sel={date:null,time:null};$('bas').classList.remove('sel');$('ahn').textContent='Your hospital';$('ahp').textContent='Hospital photo';$('bf-cn').textContent='Choose a hospital first to see its available days.';$('bf-cal').classList.add('off');renderSlots();pick();render();ok.hidden=true;f.hidden=false;hs[0].focus()}}
 /* Footer: ECG line, cursor spotlight, wordmark that lights up under the cursor (drifts on its own on touch or when idle). */
 {const f=document.getElementById('ft'),w=document.getElementById('ftw'),wc=document.getElementById('wc'),wf=document.getElementById('wf');
 let d='M0 30';for(let i=0;i<9;i++)d+='h60q6 -6 12 0h10l4 5l6 -26l6 32l4 -11h14q8 -9 16 0h58';

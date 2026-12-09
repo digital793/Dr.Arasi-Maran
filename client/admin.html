@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin &amp; Visual CMS | Dr. Arasi Maran</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lexend:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/admin/admin.css">
+</head>
+<body>
+  <!-- Auth Gate -->
+  <div id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-dot"></span>
+        <div>
+          <strong>Dr. Arasi Maran</strong>
+          <small>Clinic Admin &amp; Visual CMS</small>
+        </div>
+      </div>
+      <h1>Sign in to Admin</h1>
+      <p class="auth-sub">Manage appointments, hospital OPD timings, SEO metadata, site settings, and visual page content.</p>
+      <form id="loginForm" class="auth-form">
+        <label>
+          <span>Username</span>
+          <input type="text" id="loginUser" name="username" autocomplete="username" required placeholder="admin">
+        </label>
+        <label>
+          <span>Password</span>
+          <input type="password" id="loginPass" name="password" autocomplete="current-password" required placeholder="••••••••">
+        </label>
+        <p id="loginError" class="form-error" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+      <p class="auth-hint">Configured via <code>ADMIN_USERNAME</code> &amp; <code>ADMIN_PASSWORD</code> in <code>.env</code> (or MySQL <code>admin_users</code>).</p>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="adminShell" class="admin-shell" hidden>
+    <!-- Primary Sidebar -->
+    <aside class="sidebar" id="adminSidebar">
+      <div class="sidebar-head">
+        <div class="brand-badge">AM</div>
+        <div class="sidebar-brand-text">
+          <strong class="brand-title">Dr. Arasi Maran</strong>
+          <span class="brand-sub">Admin &amp; Visual CMS</span>
+        </div>
+        <button type="button" id="sidebarToggleBtn" class="sidebar-pin-btn" title="Collapse/Expand sidebar">⇄</button>
+      </div>
+
+      <nav class="side-nav" aria-label="Admin Navigation">
+        <button class="nav-item active" data-tab="overview" title="Overview">
+          <span class="nav-icon">◫</span><span class="nav-label">Overview</span>
+        </button>
+        <button class="nav-item" data-tab="editor" title="Visual Page Editor">
+          <span class="nav-icon">✦</span><span class="nav-label">Visual Page Editor</span>
+        </button>
+        <button class="nav-item" data-tab="seo" title="SEO Manager">
+          <span class="nav-icon">⌕</span><span class="nav-label">SEO Manager</span>
+        </button>
+        <button class="nav-item" data-tab="settings" title="Site Settings">
+          <span class="nav-icon">⚙</span><span class="nav-label">Site Settings</span>
+        </button>
+        <button class="nav-item" data-tab="hospitals" title="Hospitals & OPD">
+          <span class="nav-icon">🏥</span><span class="nav-label">Hospitals &amp; OPD</span>
+        </button>
+        <button class="nav-item" data-tab="appointments" title="Appointments">
+          <span class="nav-icon">📅</span><span class="nav-label">Appointments</span>
+          <span id="navPendingBadge" class="badge-pill" hidden>0</span>
+        </button>
+        <button class="nav-item" data-tab="subscribers" title="Newsletter">
+          <span class="nav-icon">✉</span><span class="nav-label">Newsletter</span>
+        </button>
+        <button class="nav-item" data-tab="media" title="Media Library">
+          <span class="nav-icon">🖼</span><span class="nav-label">Media Library</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="storage-pill" id="storageBadge">Storage: Checking...</div>
+        <a href="/index.html" target="_blank" rel="noopener" class="side-link" title="View Live Site">↗ <span class="nav-label">View Live Site</span></a>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm" title="Sign Out"><span class="nav-label">Sign Out</span></button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- TAB: OVERVIEW -->
+      <section id="tab-overview" class="tab-panel active">
+        <header class="panel-header">
+          <div>
+            <h1>Clinic &amp; Website Overview</h1>
+            <p>Manage appointments, SEO, global settings, and visually edit every page.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" data-goto="editor">Open Visual Editor</button>
+          </div>
+        </header>
+
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="overview-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2>Recent Appointment Requests</h2>
+              <button class="btn btn-ghost btn-sm" data-goto="appointments">View all →</button>
+            </div>
+            <div id="recentAppointmentsWrap" class="table-wrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Quick Actions</h2>
+            </div>
+            <div class="quick-actions">
+              <button class="qa-btn" data-goto="editor">
+                <strong>✦ Visual Page Editor</strong>
+                <span>Webflow-style direct canvas editing across all 7 pages</span>
+              </button>
+              <button class="qa-btn" data-goto="seo">
+                <strong>⌕ SEO &amp; Meta Settings</strong>
+                <span>Titles, descriptions, OpenGraph &amp; Google SERP preview</span>
+              </button>
+              <button class="qa-btn" data-goto="hospitals">
+                <strong>🏥 OPD Schedules &amp; Hospitals</strong>
+                <span>Update Apollo &amp; Kauvery timings, phones, and active days</span>
+              </button>
+              <button class="qa-btn" data-goto="settings">
+                <strong>⚙ Global Site Settings</strong>
+                <span>Header phone, footer disclaimer, social links &amp; GA4</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: WEBFLOW-STYLE VISUAL PAGE EDITOR -->
+      <section id="tab-editor" class="tab-panel editor-panel">
+        <!-- Top Designer Toolbar -->
+        <div class="wf-topbar">
+          <div class="wf-group">
+            <button type="button" id="wfToggleLeftBtn" class="btn btn-ghost btn-sm wf-pane-toggle active" title="Toggle Navigator Layers">◧ Layers</button>
+            <label class="wf-select-wrap">
+              <span>Page</span>
+              <select id="wfPageSelect"></select>
+            </label>
+            <div class="wf-seg" role="group" aria-label="Viewport size">
+              <button type="button" class="wf-vp active" data-vp="desktop" title="Desktop (1360px fit)">Desktop</button>
+              <button type="button" class="wf-vp" data-vp="tablet" title="Tablet (768px)">Tablet</button>
+              <button type="button" class="wf-vp" data-vp="mobile" title="Mobile (390px)">Mobile</button>
+            </div>
+            <span id="wfScaleBadge" class="wf-scale-badge" title="Active canvas width & zoom">1360px</span>
+            <div class="wf-seg" role="group" aria-label="Canvas Mode">
+              <button type="button" class="wf-mode active" data-mode="edit">Visual Edit</button>
+              <button type="button" class="wf-mode" data-mode="preview">Preview</button>
+            </div>
+          </div>
+
+          <div class="wf-group">
+            <span id="wfDirtyState" class="wf-status">All changes saved</span>
+            <button type="button" id="wfResetPageBtn" class="btn btn-ghost btn-sm">Reset</button>
+            <a id="wfOpenLiveLink" href="/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Live ↗</a>
+            <button type="button" id="wfPublishBtn" class="btn btn-primary btn-sm">Save &amp; Publish</button>
+            <button type="button" id="wfToggleRightBtn" class="btn btn-ghost btn-sm wf-pane-toggle active" title="Toggle Element Inspector">Inspector ◨</button>
+          </div>
+        </div>
+
+        <!-- 3-Pane Webflow Workspace -->
+        <div class="wf-workspace" id="wfWorkspace">
+          <!-- Left Navigator -->
+          <aside class="wf-left" id="wfLeftPane">
+            <div class="wf-pane-head">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <strong>Navigator</strong>
+                <button type="button" id="wfCollapseAllBtn" class="mini-link-btn">Collapse all</button>
+              </div>
+              <input type="search" id="wfTreeSearch" placeholder="Filter layers..." class="wf-search">
+            </div>
+            <div id="wfNavigatorTree" class="wf-tree"></div>
+          </aside>
+
+          <!-- Center Live Canvas -->
+          <div class="wf-canvas-col">
+            <div class="wf-canvas-wrap" id="wfCanvasWrap">
+              <div id="wfCanvasStage" class="wf-stage">
+                <div id="wfCanvasFrame" class="wf-frame vp-desktop">
+                  <iframe id="wfIframe" title="Visual Page Editor Canvas"></iframe>
+                </div>
+              </div>
+            </div>
+            <div class="wf-canvas-hint">
+              <span><strong>Tip:</strong> Click any element to inspect &bull; Double-click text on canvas to type directly &bull; <code>Ctrl+S</code> to Save &amp; Publish</span>
+            </div>
+          </div>
+
+          <!-- Right Inspector -->
+          <aside class="wf-right">
+            <div class="wf-tabs">
+              <button type="button" class="wf-tab active" data-rtab="element">Element</button>
+              <button type="button" class="wf-tab" data-rtab="page-seo">Page SEO</button>
+              <button type="button" class="wf-tab" data-rtab="changes">Changes <span id="wfChangesCount" class="mini-count">0</span></button>
+            </div>
+
+            <!-- Right Tab 1: Element Inspector -->
+            <div id="rtab-element" class="wf-rtab active">
+              <div id="wfEmptySelection" class="wf-empty">
+                <p><strong>Click any element</strong> on the page canvas to edit its text, link, image, or style.</p>
+                <p class="muted">Tip: Double-click any heading or paragraph on the canvas to type directly inline.</p>
+              </div>
+
+              <div id="wfInspectorForm" class="wf-inspector" hidden>
+                <div class="insp-badge-row">
+                  <span id="inspTagBadge" class="tag-pill">H1</span>
+                  <code id="inspKeyCode" class="key-code"></code>
+                </div>
+
+                <div id="inspTextGroup" class="insp-group">
+                  <label>
+                    <span>Text Content</span>
+                    <textarea id="inspText" rows="4"></textarea>
+                  </label>
+                </div>
+
+                <div id="inspLinkGroup" class="insp-group" hidden>
+                  <label>
+                    <span>Link URL (href)</span>
+                    <input type="text" id="inspHref" placeholder="book-appointment.html or https://...">
+                  </label>
+                </div>
+
+                <div id="inspImageGroup" class="insp-group" hidden>
+                  <label>
+                    <span>Image URL</span>
+                    <input type="text" id="inspSrc" placeholder="/assets/images/...">
+                  </label>
+                  <label>
+                    <span>Alt Text (SEO &amp; Accessibility)</span>
+                    <input type="text" id="inspAlt" placeholder="Describe the image...">
+                  </label>
+                  <div class="insp-media-actions">
+                    <label class="btn btn-secondary btn-sm upload-lbl">
+                      Upload Image
+                      <input type="file" id="inspUploadInput" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden>
+                    </label>
+                    <button type="button" id="inspPickMediaBtn" class="btn btn-ghost btn-sm">Media Library</button>
+                  </div>
+                  <div id="inspMediaDrawer" class="mini-media-grid" hidden></div>
+                </div>
+
+                <div id="inspVideoGroup" class="insp-group" hidden>
+                  <label>
+                    <span>YouTube Video URL / ID (or MP4 URL)</span>
+                    <input type="text" id="inspVideoUrl" placeholder="https://www.youtube.com/watch?v=... or dQw4w9WgXcQ">
+                  </label>
+                  <div id="inspVideoPreview" style="display:none;border-radius:8px;overflow:hidden;border:1px solid #e2e8f0;aspect-ratio:16/9;background:#0f172a;">
+                    <img id="inspVideoThumb" src="" alt="Video thumbnail" style="width:100%;height:100%;object-fit:cover;display:block;">
+                  </div>
+                  <label>
+                    <span>Video / Episode / Patient Title</span>
+                    <input type="text" id="inspVideoTitle" placeholder="Episode or patient name...">
+                  </label>
+                  <label>
+                    <span>Guest, Date, Duration or Condition</span>
+                    <input type="text" id="inspVideoSubtitle" placeholder="e.g. Guest name, Dec 2026">
+                  </label>
+                  <label id="inspVideoQuoteWrap" hidden>
+                    <span>Patient Quote</span>
+                    <textarea id="inspVideoQuote" rows="3" placeholder="Short quote from the patient..."></textarea>
+                  </label>
+                </div>
+
+                <div class="insp-group">
+                  <div class="insp-section-title">Typography &amp; Style</div>
+                  <div class="insp-row-2">
+                    <label>
+                      <span>Text Color</span>
+                      <div class="color-combo">
+                        <input type="color" id="inspColorPicker" value="#0e2742">
+                        <input type="text" id="inspColorText" placeholder="default">
+                        <button type="button" id="inspClearColor" class="mini-clear-btn" title="Reset text color">×</button>
+                      </div>
+                    </label>
+                    <label>
+                      <span>Background</span>
+                      <div class="color-combo">
+                        <input type="color" id="inspBgPicker" value="#ffffff">
+                        <input type="text" id="inspBgText" placeholder="default">
+                        <button type="button" id="inspClearBg" class="mini-clear-btn" title="Reset background">×</button>
+                      </div>
+                    </label>
+                  </div>
+                  <div class="insp-row-2">
+                    <label>
+                      <span>Font Size</span>
+                      <input type="text" id="inspFontSize" placeholder="e.g. 20px or 2.5rem">
+                    </label>
+                    <label>
+                      <span>Text Align</span>
+                      <select id="inspTextAlign">
+                        <option value="">Default</option>
+                        <option value="left">Left</option>
+                        <option value="center">Center</option>
+                        <option value="right">Right</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label class="check-row">
+                    <input type="checkbox" id="inspHidden">
+                    <span>Hide this element on the live website</span>
+                  </label>
+                </div>
+
+                <div class="insp-footer">
+                  <button type="button" id="inspResetElBtn" class="btn btn-ghost btn-sm">Reset Element</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Tab 2: Quick Page SEO -->
+            <div id="rtab-page-seo" class="wf-rtab">
+              <form id="wfQuickSeoForm" class="wf-inspector">
+                <label>
+                  <span>Meta Title</span>
+                  <input type="text" id="qSeoTitle">
+                </label>
+                <label>
+                  <span>Meta Description</span>
+                  <textarea id="qSeoDesc" rows="3"></textarea>
+                </label>
+                <label>
+                  <span>OG Image URL</span>
+                  <input type="text" id="qSeoOgImg">
+                </label>
+                <label>
+                  <span>Robots</span>
+                  <select id="qSeoRobots">
+                    <option value="index, follow">index, follow</option>
+                    <option value="noindex, follow">noindex, follow</option>
+                    <option value="noindex, nofollow">noindex, nofollow</option>
+                  </select>
+                </label>
+                <button type="submit" class="btn btn-primary btn-sm">Save Page SEO</button>
+              </form>
+            </div>
+
+            <!-- Right Tab 3: Modified Elements -->
+            <div id="rtab-changes" class="wf-rtab">
+              <div id="wfChangesList" class="changes-list"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB: SEO MANAGER -->
+      <section id="tab-seo" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>SEO &amp; Search Engine Settings</h1>
+            <p>Configure server-rendered meta tags, OpenGraph social cards, canonical URLs, and JSON-LD schema per page.</p>
+          </div>
+        </header>
+
+        <div class="seo-layout">
+          <div class="card seo-pages-list" id="seoPageList"></div>
+          <div class="card">
+            <form id="seoForm" class="form-grid">
+              <div class="serp-preview">
+                <small class="serp-label">Live Google Search Preview</small>
+                <div class="serp-url" id="serpUrl">https://drarasimaran.com/</div>
+                <div class="serp-title" id="serpTitle">Dr. Arasi Maran</div>
+                <div class="serp-desc" id="serpDesc"></div>
+              </div>
+
+              <div class="form-row-2">
+                <label>
+                  <span>Meta Title <small id="seoTitleCount" class="char-count"></small></span>
+                  <input type="text" id="seoTitle" required>
+                </label>
+                <label>
+                  <span>Canonical Path / URL</span>
+                  <input type="text" id="seoCanonical" placeholder="/about.html">
+                </label>
+              </div>
+
+              <label>
+                <span>Meta Description <small id="seoDescCount" class="char-count"></small></span>
+                <textarea id="seoDesc" rows="3"></textarea>
+              </label>
+
+              <div class="form-row-2">
+                <label>
+                  <span>Meta Keywords</span>
+                  <input type="text" id="seoKeywords">
+                </label>
+                <label>
+                  <span>Robots Directive</span>
+                  <select id="seoRobots">
+                    <option value="index, follow">index, follow</option>
+                    <option value="noindex, follow">noindex, follow</option>
+                    <option value="noindex, nofollow">noindex, nofollow</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="form-row-2">
+                <label>
+                  <span>OpenGraph Title</span>
+                  <input type="text" id="seoOgTitle">
+                </label>
+                <label>
+                  <span>OpenGraph Image URL</span>
+                  <input type="text" id="seoOgImage">
+                </label>
+              </div>
+
+              <label>
+                <span>OpenGraph Description</span>
+                <textarea id="seoOgDesc" rows="2"></textarea>
+              </label>
+
+              <label>
+                <span>Custom JSON-LD Structured Data (Optional)</span>
+                <textarea id="seoJsonLd" rows="4" placeholder='{"@context": "https://schema.org", ...}'></textarea>
+              </label>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save SEO Settings</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SITE SETTINGS -->
+      <section id="tab-settings" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>Global Site Settings</h1>
+            <p>Control site-wide branding, contact phone, footer disclaimers, social links, and analytics.</p>
+          </div>
+        </header>
+
+        <form id="settingsForm" class="settings-grid">
+          <div class="card">
+            <h2>Branding &amp; Header</h2>
+            <div class="form-grid">
+              <label><span>Logo / Brand Text</span><input type="text" name="brandLogoText"></label>
+              <label><span>Doctor Name</span><input type="text" name="doctorName"></label>
+              <label><span>Doctor Role / Specialty</span><input type="text" name="doctorRole"></label>
+              <label><span>Header Helpline Phone</span><input type="text" name="headerPhone"></label>
+              <label><span>Header Primary CTA Label</span><input type="text" name="headerCtaText"></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Footer &amp; Medical Notice</h2>
+            <div class="form-grid">
+              <label><span>Footer Tagline</span><textarea name="footerTagline" rows="2"></textarea></label>
+              <label><span>Medical Disclaimer</span><textarea name="footerDisclaimer" rows="3"></textarea></label>
+              <label><span>Copyright Text</span><input type="text" name="copyrightText"></label>
+              <label><span>Emergency Notice</span><textarea name="emergencyNotice" rows="2"></textarea></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Social Profiles</h2>
+            <div class="form-grid">
+              <label><span>Instagram URL</span><input type="url" name="socialInstagram" placeholder="https://instagram.com/..."></label>
+              <label><span>YouTube Channel URL</span><input type="url" name="socialYoutube" placeholder="https://youtube.com/..."></label>
+              <label><span>LinkedIn URL</span><input type="url" name="socialLinkedin" placeholder="https://linkedin.com/in/..."></label>
+              <label><span>Substack URL</span><input type="url" name="socialSubstack" placeholder="https://...substack.com"></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Global SEO &amp; Analytics</h2>
+            <div class="form-grid">
+              <label><span>Canonical Base Site URL</span><input type="url" name="seoSiteUrl" placeholder="https://drarasimaran.com"></label>
+              <label><span>Global Title Suffix (optional)</span><input type="text" name="seoTitleSuffix" placeholder="| Dr. Arasi Maran"></label>
+              <label><span>Default OG Share Image</span><input type="text" name="seoDefaultOgImage"></label>
+              <label><span>Favicon URL</span><input type="text" name="seoFaviconUrl" placeholder="/assets/images/favicon.png"></label>
+              <label><span>Google Analytics 4 ID</span><input type="text" name="analyticsGa4Id" placeholder="G-XXXXXXXXXX"></label>
+              <label class="check-row"><input type="checkbox" name="seoSchemaEnabled"><span>Enable Automatic Physician JSON-LD Schema</span></label>
+              <label><span>Custom Head HTML / Verification Meta</span><textarea name="customHeadHtml" rows="3" placeholder='<meta name="google-site-verification" content="..." />'></textarea></label>
+            </div>
+          </div>
+
+          <div class="settings-save-bar">
+            <button type="submit" class="btn btn-primary">Save All Site Settings</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB: HOSPITALS & OPD -->
+      <section id="tab-hospitals" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>Hospitals &amp; OPD Schedule</h1>
+            <p>Changes here sync automatically to the Appointment Booking calendar and hospital cards.</p>
+          </div>
+        </header>
+        <div id="hospitalsGrid" class="hospitals-grid"></div>
+      </section>
+
+      <!-- TAB: APPOINTMENTS -->
+      <section id="tab-appointments" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>Appointment Requests</h1>
+            <p>Confirm slots, add coordinator notes, and track patient callbacks.</p>
+          </div>
+          <div class="filter-bar">
+            <input type="search" id="apptSearch" placeholder="Search name, phone, ref...">
+            <select id="apptStatusFilter">
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <select id="apptHospitalFilter">
+              <option value="all">All Hospitals</option>
+              <option value="apollo">Apollo Hospitals</option>
+              <option value="kaveri">Kauvery Hospital</option>
+              <option value="general">Second Opinion</option>
+            </select>
+          </div>
+        </header>
+        <div class="card">
+          <div id="appointmentsTableWrap" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- TAB: NEWSLETTER -->
+      <section id="tab-subscribers" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>Newsletter Subscribers</h1>
+            <p>Manage Reboot Heart Health newsletter signups.</p>
+          </div>
+          <button type="button" id="exportCsvBtn" class="btn btn-secondary">Export CSV</button>
+        </header>
+        <div class="card">
+          <div id="subscribersTableWrap" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- TAB: MEDIA LIBRARY -->
+      <section id="tab-media" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h1>Media Library</h1>
+            <p>Upload images to use inside the Visual Page Editor and SEO OpenGraph tags.</p>
+          </div>
+          <label class="btn btn-primary upload-lbl">
+            + Upload Image
+            <input type="file" id="mediaLibraryUpload" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden>
+          </label>
+        </header>
+        <div id="mediaGrid" class="media-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/src/admin/admin.js"></script>
+</body>
+</html>
