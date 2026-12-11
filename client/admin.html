@@ -227,9 +227,14 @@
 
                 <div id="inspLinkGroup" class="insp-group" hidden>
                   <label>
-                    <span>Link URL (href)</span>
+                    <span id="inspHrefLabel">Link URL (href)</span>
                     <input type="text" id="inspHref" placeholder="book-appointment.html or https://...">
                   </label>
+                  <label class="check-row">
+                    <input type="checkbox" id="inspOpenNewTab">
+                    <span>Open link in new tab</span>
+                  </label>
+                  <button type="button" id="inspFocusParentLinkBtn" class="btn btn-ghost btn-sm" hidden>Select Card Link Container</button>
                 </div>
 
                 <div id="inspImageGroup" class="insp-group" hidden>

@@ -3,19 +3,21 @@
  * Loaded on all 7 public pages.
  */
 
-const EDITABLE_SELECTOR = [
-  'h1', 'h2', 'h3', 'h4',
+const SKIP_ANCESTOR_SELECTOR = 'svg, script, style, noscript, [aria-hidden="true"], #pg-about[hidden], #pg-book[hidden]';
+
+const CANDIDATE_SELECTOR = [
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'p', 'blockquote', 'figcaption',
-  'li', 'dt', 'dd', 'summary',
-  '.logo', 'nav a',
-  'a.btn', 'a.hro-b', 'a.hro-chat', '.hro-ct b', '.hro-ct span',
-  'a.bc b', 'a.bc small', 'a.ft-ct b', 'a.ft-ct span',
-  '.role', '.sub', '.lead', '.note',
-  '.mi b', '.mi span',
-  '.nm b', '.nm span',
+  'dt', 'dd', 'summary', 'li',
+  'label', 'legend', 'th', 'td',
+  'a', 'button',
+  'b', 'strong', 'em', 'small', 'span', 'i',
+  '.note', '.role', '.sub', '.lead', '.tm-n', '.pg-q', '.xc', '.pct', '.ab-clinic-sub',
   'img', '.ph', '.ri-ph', '.psb',
   '.hx-vpz', '.rb-it', '.rb-st', '.pi', '.pst'
 ].join(',');
+
+const INLINE_FORMAT_TAGS = new Set(['EM', 'STRONG', 'B', 'I', 'SMALL', 'MARK', 'SUB', 'SUP', 'BR']);
 
 function extractVideoSource(raw) {
   const val = String(raw || '').trim();
@@ -55,6 +57,50 @@ function isVideoSlot(el) {
   );
 }
 
+function hasOnlyInlineFormatting(el) {
+  if (!el || el.children.length === 0) return true;
+  return [...el.children].every(
+    (c) => (INLINE_FORMAT_TAGS.has(c.tagName) || c.classList.contains('wd')) && hasOnlyInlineFormatting(c)
+  );
+}
+
+function isContainerLink(el) {
+  if (!el || el.tagName !== 'A') return false;
+  return Boolean(el.querySelector('h1, h2, h3, h4, h5, h6, p, div, ul, ol, dl, b, strong'));
+}
+
+function shouldSkipCandidate(el) {
+  if (!el || el.closest(SKIP_ANCESTOR_SELECTOR)) return true;
+  if (el.classList.contains('ar') || el.classList.contains('rg') || el.classList.contains('rb-pg') || el.classList.contains('wd')) return true;
+  if (el.classList.contains('psb') && el.closest('#pst')) return true;
+  if (el.classList.contains('rb-ph') || el.classList.contains('pph')) return true;
+  // Calendar day buttons & decorative empty icons
+  if (el.classList.contains('pg-d') || el.classList.contains('pg-cb') || el.classList.contains('rb-ctl') || el.classList.contains('pb')) return true;
+  // Don't index individual inner formatting tags when parent heading/paragraph owns the full sentence
+  if (INLINE_FORMAT_TAGS.has(el.tagName) && el.parentElement) {
+    const pTag = el.parentElement.tagName;
+    if (/^(H[1-6]|P|BLOCKQUOTE|SUMMARY|DT|DD|FIGCAPTION|LI)$/.test(pTag) && hasOnlyInlineFormatting(el.parentElement)) {
+      return true;
+    }
+  }
+  // Don't index elements inside a video slot (video slot controls its own title/subtitle/quote)
+  if (el.closest('.rb-it, .pi') && !isVideoSlot(el)) return true;
+  // Don't index text wrappers that contain structured sub-blocks
+  if (/^(LI|LABEL|LEGEND|BUTTON|TD|TH)$/.test(el.tagName) && el.querySelector('h1,h2,h3,h4,p,div,a,button,input,select,textarea')) {
+    return true;
+  }
+  // For span/b/i/small/em inside an already-meaningful leaf button/a with direct text only, skip duplicate child unless parent is a card
+  if (el.tagName === 'SPAN' && el.children.length > 0 && !el.classList.contains('tx')) {
+    // e.g. span wrapping icon + text; check if it actually has direct text
+    let direct = '';
+    for (const n of el.childNodes) {
+      if (n.nodeType === Node.TEXT_NODE) direct += n.textContent;
+    }
+    if (!direct.trim()) return true;
+  }
+  return false;
+}
+
 function getPageSlug() {
   const path = location.pathname.split('/').pop() || 'index.html';
   const clean = path.replace(/\.html$/i, '') || 'index';
@@ -66,7 +112,7 @@ function getSectionMeta(el, index) {
   if (el.tagName === 'FOOTER') return { id: 'footer', label: 'Footer' };
   const id = el.id || `sec-${index}`;
   const heading = el.querySelector('h1, h2, h3');
-  const rawLabel = heading ? heading.textContent.trim().slice(0, 36) : '';
+  const rawLabel = heading ? heading.textContent.trim().slice(0, 38) : '';
   const niceId = id.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   return {
     id,
@@ -75,41 +121,74 @@ function getSectionMeta(el, index) {
 }
 
 function getDirectText(el) {
-  // If element has child SVG or icon tags alongside text, read text cleanly
+  if (!el) return '';
   if (el.children.length === 0) return el.textContent;
+
+  // For headings, paragraphs, quotes, summaries, list items with simple inline formatting (e.g., <em>, <strong>), return full sentence
+  if (/^(H[1-6]|P|BLOCKQUOTE|SUMMARY|DT|DD|FIGCAPTION|LI)$/.test(el.tagName) && hasOnlyInlineFormatting(el)) {
+    return el.textContent;
+  }
+
+  // Otherwise gather direct text nodes (preserving sibling icons/badges like <span>01</span> or <svg>)
   let text = '';
   for (const node of el.childNodes) {
     if (node.nodeType === Node.TEXT_NODE) text += node.textContent;
   }
-  const trimmed = text.trim();
-  return trimmed ? text : el.textContent;
+  if (text.trim()) return text;
+
+  // Fallback for buttons/links wrapping a single label <span> alongside an <svg>
+  const textChild = [...el.children].find(
+    (c) =>
+      (c.tagName === 'SPAN' || c.tagName === 'B' || c.tagName === 'EM') &&
+      !c.classList.contains('ar') &&
+      !c.classList.contains('rg') &&
+      !c.classList.contains('hx-pi') &&
+      c.textContent.trim().length > 0
+  );
+  if (textChild && el.children.length <= 3) {
+    return textChild.textContent;
+  }
+  return el.textContent;
 }
 
 function setDirectText(el, newText) {
-  const hasNonTextChildren = [...el.children].some(
-    (c) => c.tagName === 'svg' || c.tagName === 'IMG' || c.classList.contains('ar') || c.classList.contains('rg')
-  );
-  if (el.children.length === 0 || !hasNonTextChildren) {
+  if (!el) return;
+  if (el.children.length === 0) {
     el.textContent = newText;
     return;
   }
 
-  let replaced = false;
-  for (const node of [...el.childNodes]) {
-    if (node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0) {
-      if (!replaced) {
-        node.textContent = newText;
-        replaced = true;
-      } else {
-        node.textContent = '';
-      }
+  // Headings/paragraphs with only inline formatting tags can safely update textContent
+  if (/^(H[1-6]|P|BLOCKQUOTE|SUMMARY|DT|DD|FIGCAPTION|LI)$/.test(el.tagName) && hasOnlyInlineFormatting(el)) {
+    el.textContent = newText;
+    return;
+  }
+
+  // Preserve child icons/badges (<svg>, <span class="ar">, <span>01</span>, etc.) by updating the direct text node
+  const textNodes = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE);
+  const nonEmptyTextNodes = textNodes.filter((n) => n.textContent.trim().length > 0);
+
+  if (nonEmptyTextNodes.length > 0) {
+    nonEmptyTextNodes[0].textContent = (nonEmptyTextNodes[0].textContent.startsWith(' ') ? ' ' : '') + newText;
+    for (let i = 1; i < nonEmptyTextNodes.length; i++) {
+      nonEmptyTextNodes[i].textContent = '';
     }
+    return;
   }
-  if (!replaced) {
-    const span = [...el.children].find((c) => c.tagName === 'SPAN' && !c.classList.contains('ar'));
-    if (span) span.textContent = newText;
-    else el.prepend(document.createTextNode(newText));
+
+  const textChild = [...el.children].find(
+    (c) =>
+      (c.tagName === 'SPAN' || c.tagName === 'B' || c.tagName === 'EM') &&
+      !c.classList.contains('ar') &&
+      !c.classList.contains('rg') &&
+      !c.classList.contains('hx-pi')
+  );
+  if (textChild) {
+    textChild.textContent = newText;
+    return;
   }
+
+  el.prepend(document.createTextNode(newText));
 }
 
 function snapshotElement(el) {
@@ -117,6 +196,7 @@ function snapshotElement(el) {
     textContent: getDirectText(el),
     htmlContent: el.innerHTML,
     hrefUrl: el.tagName === 'A' ? el.getAttribute('href') : null,
+    targetAttr: el.tagName === 'A' ? el.getAttribute('target') : null,
     srcUrl: el.tagName === 'IMG' ? el.getAttribute('src') : null,
     altText: el.tagName === 'IMG' ? (el.getAttribute('alt') || '') : null,
     inlineStyle: el.getAttribute('style') || '',
@@ -127,7 +207,7 @@ function snapshotElement(el) {
 
 function indexEditableElements() {
   const containers = [
-    ...document.querySelectorAll('body > header, main > section, main > div.hro, body > footer')
+    ...document.querySelectorAll('body > header, main > section, main > div.hro, main > div.ih, body > footer')
   ];
   const fallbackContainers = containers.length ? containers : [document.body];
 
@@ -141,43 +221,42 @@ function indexEditableElements() {
     const sectionItems = [];
     const tagCounters = {};
 
-    const candidates = container.querySelectorAll(EDITABLE_SELECTOR);
+    const candidates = container.querySelectorAll(CANDIDATE_SELECTOR);
     candidates.forEach((el) => {
-      if (seen.has(el)) return;
-      // Skip elements inside SVG, hidden templates, or aria-hidden icon wrappers
-      if (
-        el.closest('svg') ||
-        el.closest('[aria-hidden="true"]') ||
-        el.closest('#pg-about[hidden], #pg-book[hidden]') ||
-        el.classList.contains('ar') ||
-        el.classList.contains('rg')
-      ) return;
-      // Skip elements that contain nested editable blocks (avoid double-tagging wrappers)
-      if (el.tagName === 'LI' && el.querySelector('h3, p, a, button')) return;
-      // Skip .psb inside #pst so #pst video stage is clean (stories still editable via .pi)
-      if (el.classList.contains('psb') && el.closest('#pst')) return;
+      if (seen.has(el) || shouldSkipCandidate(el)) return;
 
       const tag = el.tagName.toLowerCase();
       const slotImg = isImageSlot(el);
       const slotVid = isVideoSlot(el);
-      const preview = slotVid
-        ? (
-            el.dataset.t ||
-            el.querySelector('b')?.textContent.trim() ||
-            el.getAttribute('aria-label') ||
-            el.textContent.trim().replace(/\s+/g, ' ').slice(0, 44) ||
-            'Video slot'
-          )
-        : slotImg
-          ? (
-              el.getAttribute('alt') ||
-              el.getAttribute('src')?.split('/').pop() ||
-              el.textContent.trim().replace(/\s+/g, ' ').slice(0, 44) ||
-              'Image slot'
-            )
-          : getDirectText(el).trim().replace(/\s+/g, ' ').slice(0, 44);
+      const containerLink = isContainerLink(el);
 
-      if (!slotImg && !slotVid && !preview) return;
+      let preview = '';
+      if (slotVid) {
+        preview =
+          el.dataset.t ||
+          el.querySelector('b')?.textContent.trim() ||
+          el.getAttribute('aria-label') ||
+          el.textContent.trim().replace(/\s+/g, ' ').slice(0, 44) ||
+          'Video slot';
+      } else if (slotImg) {
+        preview =
+          el.getAttribute('alt') ||
+          el.getAttribute('src')?.split('/').pop() ||
+          el.textContent.trim().replace(/\s+/g, ' ').slice(0, 44) ||
+          'Image slot';
+      } else if (containerLink) {
+        preview =
+          el.querySelector('h1,h2,h3,b')?.textContent.trim().slice(0, 44) ||
+          el.getAttribute('aria-label') ||
+          el.getAttribute('href') ||
+          'Link card';
+      } else {
+        preview =
+          getDirectText(el).trim().replace(/\s+/g, ' ').slice(0, 44) ||
+          (tag === 'a' ? (el.getAttribute('aria-label') || el.getAttribute('title') || '') : '');
+      }
+
+      if (!slotImg && !slotVid && !containerLink && !preview) return;
 
       seen.add(el);
       tagCounters[tag] = (tagCounters[tag] || 0) + 1;
@@ -190,10 +269,11 @@ function indexEditableElements() {
       sectionItems.push({
         elementKey: key,
         tagName: slotVid ? 'video' : (slotImg ? 'img' : tag),
-        label: preview || (slotVid ? 'Video slot' : slotImg ? 'Image slot' : tag.toUpperCase()),
+        label: preview || tag.toUpperCase(),
         isImage: slotImg,
         isVideo: slotVid,
-        isLink: tag === 'a'
+        isLink: tag === 'a',
+        isContainerLink: containerLink
       });
     });
 
@@ -217,13 +297,15 @@ function applyOverrideToElement(el, override, original) {
     if (el.tagName === 'IMG') {
       if (original.srcUrl !== null) el.setAttribute('src', original.srcUrl);
       if (original.altText !== null) el.setAttribute('alt', original.altText);
-    } else {
+    } else if (!isContainerLink(el)) {
       el.innerHTML = original.htmlContent;
     }
     if (original.hasImgAttr) el.setAttribute('data-cms-has-img', '1');
     else el.removeAttribute('data-cms-has-img');
-    if (el.tagName === 'A' && original.hrefUrl !== null) {
-      el.setAttribute('href', original.hrefUrl);
+    if (el.tagName === 'A') {
+      if (original.hrefUrl !== null) el.setAttribute('href', original.hrefUrl);
+      if (original.targetAttr) el.setAttribute('target', original.targetAttr);
+      else el.removeAttribute('target');
     }
     if (original.inlineStyle) el.setAttribute('style', original.inlineStyle);
     else el.removeAttribute('style');
@@ -346,14 +428,20 @@ function applyOverrideToElement(el, override, original) {
     if (el.classList.contains('rb-it') && typeof window.__rbRefresh === 'function') {
       window.__rbRefresh();
     }
-  } else {
+  } else if (!isContainerLink(el)) {
     if (override.textContent !== null && override.textContent !== undefined) {
       setDirectText(el, override.textContent);
     }
   }
 
-  if (el.tagName === 'A' && override.hrefUrl) {
-    el.setAttribute('href', override.hrefUrl);
+  if (el.tagName === 'A') {
+    if (override.hrefUrl !== null && override.hrefUrl !== undefined && override.hrefUrl !== '') {
+      el.setAttribute('href', override.hrefUrl);
+    }
+    if (override.style?.openInNewTab) {
+      el.setAttribute('target', '_blank');
+      el.setAttribute('rel', 'noopener');
+    }
   }
 
   if (override.style && typeof override.style === 'object') {
@@ -373,7 +461,6 @@ function applyOverrideToElement(el, override, original) {
 function applyGlobalSettings(settings, overrides) {
   if (!settings) return;
 
-  // Logo text (if element isn't individually overridden)
   document.querySelectorAll('.logo').forEach((el) => {
     const key = el.getAttribute('data-cms-id');
     if (key && overrides[key]?.textContent) return;
@@ -382,7 +469,6 @@ function applyGlobalSettings(settings, overrides) {
     }
   });
 
-  // Header phone
   if (settings.headerPhone) {
     document.querySelectorAll('.hdp').forEach((el) => {
       const key = el.getAttribute('data-cms-id');
@@ -393,7 +479,6 @@ function applyGlobalSettings(settings, overrides) {
     });
   }
 
-  // Footer tagline & disclaimer
   if (settings.footerTagline) {
     const ftP = document.querySelector('.ft-br p');
     const key = ftP?.getAttribute('data-cms-id');
@@ -412,7 +497,6 @@ function applyGlobalSettings(settings, overrides) {
     }
   }
 
-  // Social links
   const socialMap = {
     Instagram: settings.socialInstagram,
     YouTube: settings.socialYoutube,
@@ -420,6 +504,8 @@ function applyGlobalSettings(settings, overrides) {
     Substack: settings.socialSubstack
   };
   document.querySelectorAll('.ft-so a').forEach((a) => {
+    const key = a.getAttribute('data-cms-id');
+    if (key && overrides[key]?.hrefUrl) return;
     const label = a.getAttribute('aria-label') || a.getAttribute('title');
     if (label && socialMap[label]) {
       a.setAttribute('href', socialMap[label]);
@@ -485,7 +571,8 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
       outline-offset: 4px !important;
       box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16) !important;
     }
-    body.cms-editor-active [contenteditable="true"] {
+    body.cms-editor-active [contenteditable="true"],
+    body.cms-editor-active [contenteditable="plaintext-only"] {
       outline: 2px solid #059669 !important;
       outline-offset: 4px !important;
       cursor: text !important;
@@ -510,7 +597,7 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
   badge.id = 'cms-hover-badge';
   document.body.appendChild(badge);
 
-  let editorMode = 'edit'; // 'edit' | 'preview'
+  let editorMode = 'edit';
   let selectedKey = null;
   let inlineEditingEl = null;
   const workingOverrides = structuredClone(overrides || {});
@@ -523,8 +610,14 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
     const cs = getComputedStyle(el);
     const slotIsImg = isImageSlot(el);
     const slotIsVid = isVideoSlot(el);
+    const containerLink = isContainerLink(el);
     const slotImgEl = el.tagName === 'IMG' ? el : el.querySelector(':scope > img.cms-slot-img');
     const st = ov.style || {};
+
+    // Check if element sits inside a parent <a> card link (so its href can be edited right from the child too!)
+    const parentA = el.tagName !== 'A' ? el.closest('a[data-cms-id]') : null;
+    const parentLinkKey = parentA ? parentA.getAttribute('data-cms-id') : '';
+    const parentOv = parentLinkKey ? (workingOverrides[parentLinkKey] || {}) : {};
 
     let videoTitle = st.videoTitle || '';
     let videoSubtitle = st.videoSubtitle || '';
@@ -543,15 +636,23 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
       }
     }
 
+    const canEditText = !slotIsImg && !slotIsVid && !containerLink;
+
     return {
       elementKey: key,
       tagName: slotIsVid ? 'video' : (slotIsImg ? 'img' : el.tagName.toLowerCase()),
       isImage: slotIsImg,
       isVideo: slotIsVid,
       isLink: el.tagName === 'A',
+      isContainerLink: containerLink,
+      canEditText,
       hasQuote: el.classList.contains('pi'),
-      textContent: (slotIsImg || slotIsVid) ? '' : getDirectText(el),
-      hrefUrl: el.tagName === 'A' ? el.getAttribute('href') || '' : '',
+      textContent: canEditText ? getDirectText(el) : '',
+      hrefUrl: el.tagName === 'A' ? (ov.hrefUrl ?? el.getAttribute('href') ?? '') : '',
+      openInNewTab: el.tagName === 'A' ? Boolean(st.openInNewTab ?? (el.getAttribute('target') === '_blank')) : false,
+      parentLinkKey,
+      parentHrefUrl: parentA ? (parentOv.hrefUrl ?? parentA.getAttribute('href') ?? '') : '',
+      parentOpenInNewTab: parentA ? Boolean(parentOv.style?.openInNewTab ?? (parentA.getAttribute('target') === '_blank')) : false,
       srcUrl: slotImgEl ? (slotImgEl.getAttribute('src') || '') : (ov.srcUrl || ''),
       altText: slotImgEl ? (slotImgEl.getAttribute('alt') || '') : (ov.altText || orig.textContent?.trim() || ''),
       videoUrl: st.videoUrl || el.dataset.yt || el.dataset.videoUrl || '',
@@ -594,7 +695,7 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
   }
 
   function startInlineEdit(el) {
-    if (!el || isImageSlot(el) || isVideoSlot(el)) return;
+    if (!el || isImageSlot(el) || isVideoSlot(el) || isContainerLink(el)) return;
     stopInlineEdit();
     inlineEditingEl = el;
     el.setAttribute('contenteditable', 'plaintext-only');
@@ -612,7 +713,11 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
       return;
     }
     const rect = target.getBoundingClientRect();
-    const tag = isVideoSlot(target) ? 'video' : (isImageSlot(target) ? 'img' : target.tagName.toLowerCase());
+    const tag = isVideoSlot(target)
+      ? 'video'
+      : isImageSlot(target)
+        ? 'img'
+        : target.tagName.toLowerCase();
     const key = target.getAttribute('data-cms-id');
     badge.textContent = `${tag.toUpperCase()} · ${key}`;
     badge.style.display = 'block';
@@ -626,11 +731,12 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
     if (!target) return;
 
     const anchor = e.target.closest('a');
-    if (anchor) e.preventDefault();
+    const button = e.target.closest('button');
+    if (anchor || button) e.preventDefault();
 
     e.stopPropagation();
     const key = target.getAttribute('data-cms-id');
-    if (selectedKey === key && !isImageSlot(target) && !isVideoSlot(target)) {
+    if (selectedKey === key && !isImageSlot(target) && !isVideoSlot(target) && !isContainerLink(target)) {
       startInlineEdit(target);
     } else {
       selectKey(key, false);
@@ -640,7 +746,7 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
   document.addEventListener('dblclick', (e) => {
     if (editorMode !== 'edit') return;
     const target = e.target.closest('[data-cms-id]');
-    if (!target || isImageSlot(target) || isVideoSlot(target)) return;
+    if (!target || isImageSlot(target) || isVideoSlot(target) || isContainerLink(target)) return;
     e.preventDefault();
     e.stopPropagation();
     selectKey(target.getAttribute('data-cms-id'), false);
@@ -737,7 +843,6 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
     }
   });
 
-  // Notify parent editor that canvas is ready
   window.parent.postMessage(
     {
       type: 'CMS_TREE',

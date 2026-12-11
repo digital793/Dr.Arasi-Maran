@@ -783,13 +783,23 @@ function populateInspector(el) {
   $('inspTagBadge').textContent = (el.tagName || 'EL').toUpperCase();
   $('inspKeyCode').textContent = el.elementKey;
 
-  $('inspTextGroup').hidden = el.isImage || el.isVideo;
-  $('inspLinkGroup').hidden = !el.isLink;
+  $('inspTextGroup').hidden = !el.canEditText;
+  $('inspLinkGroup').hidden = !(el.isLink || el.parentLinkKey);
   $('inspImageGroup').hidden = !el.isImage;
   $('inspVideoGroup').hidden = !el.isVideo;
 
-  if (!el.isImage && !el.isVideo) $('inspText').value = el.textContent || '';
-  if (el.isLink) $('inspHref').value = el.hrefUrl || '';
+  if (el.canEditText) $('inspText').value = el.textContent || '';
+  if (el.isLink) {
+    $('inspHrefLabel').textContent = 'Link URL (href)';
+    $('inspHref').value = el.hrefUrl || '';
+    $('inspOpenNewTab').checked = Boolean(el.openInNewTab);
+    $('inspFocusParentLinkBtn').hidden = true;
+  } else if (el.parentLinkKey) {
+    $('inspHrefLabel').textContent = 'Card Link URL (href)';
+    $('inspHref').value = el.parentHrefUrl || '';
+    $('inspOpenNewTab').checked = Boolean(el.parentOpenInNewTab);
+    $('inspFocusParentLinkBtn').hidden = false;
+  }
   if (el.isImage) {
     $('inspSrc').value = el.srcUrl || '';
     $('inspAlt').value = el.altText || '';
@@ -838,6 +848,10 @@ function pushInspectorPatch(extra = {}) {
   if ($('inspFontSize').value.trim()) style.fontSize = $('inspFontSize').value.trim();
   if ($('inspTextAlign').value) style.textAlign = $('inspTextAlign').value;
 
+  if (sel.isLink) {
+    style.openInNewTab = $('inspOpenNewTab').checked;
+  }
+
   if (sel.isVideo) {
     style.videoUrl = $('inspVideoUrl').value.trim();
     style.videoTitle = $('inspVideoTitle').value.trim();
@@ -851,9 +865,9 @@ function pushInspectorPatch(extra = {}) {
     tagName: sel.tagName,
     ...(sel.isImage
       ? { srcUrl: $('inspSrc').value.trim(), altText: $('inspAlt').value }
-      : sel.isVideo
-        ? {}
-        : { textContent: $('inspText').value }),
+      : sel.canEditText
+        ? { textContent: $('inspText').value }
+        : {}),
     ...(sel.isLink ? { hrefUrl: $('inspHref').value.trim() } : {}),
     style,
     hidden: $('inspHidden').checked,
@@ -862,6 +876,28 @@ function pushInspectorPatch(extra = {}) {
 
   state.editor.overrides[sel.elementKey] = patch;
   state.editor.dirtyKeys.add(sel.elementKey);
+
+  // If editing a child inside a parent card <a> link, also update that parent <a>'s hrefUrl
+  if (!sel.isLink && sel.parentLinkKey) {
+    const prevParent = state.editor.overrides[sel.parentLinkKey] || {};
+    const parentPatch = {
+      ...prevParent,
+      elementKey: sel.parentLinkKey,
+      tagName: 'a',
+      hrefUrl: $('inspHref').value.trim(),
+      style: {
+        ...(prevParent.style || {}),
+        openInNewTab: $('inspOpenNewTab').checked
+      }
+    };
+    state.editor.overrides[sel.parentLinkKey] = parentPatch;
+    state.editor.dirtyKeys.add(sel.parentLinkKey);
+    $('wfIframe').contentWindow?.postMessage(
+      { type: 'CMS_UPDATE_ELEMENT', elementKey: sel.parentLinkKey, patch: parentPatch },
+      '*'
+    );
+  }
+
   setEditorDirty(true);
   renderChangesList();
   renderNavigatorTree();
@@ -874,6 +910,12 @@ function pushInspectorPatch(extra = {}) {
 
 ['inspText', 'inspHref', 'inspSrc', 'inspAlt', 'inspVideoUrl', 'inspVideoTitle', 'inspVideoSubtitle', 'inspVideoQuote', 'inspColorText', 'inspBgText', 'inspFontSize', 'inspTextAlign'].forEach((id) => {
   $(id).addEventListener('input', () => pushInspectorPatch());
+});
+$('inspOpenNewTab').addEventListener('change', () => pushInspectorPatch());
+$('inspFocusParentLinkBtn').addEventListener('click', () => {
+  const pk = state.editor.selected?.parentLinkKey;
+  if (!pk) return;
+  $('wfIframe').contentWindow?.postMessage({ type: 'CMS_SELECT_ELEMENT', elementKey: pk }, '*');
 });
 $('inspHidden').addEventListener('change', () => pushInspectorPatch());
 $('inspColorPicker').addEventListener('input', (e) => {
