@@ -31,6 +31,9 @@ export function cleanHtmlForSource(rawHtml) {
     .replace(/\s+data-cms-selected="[^"]*"/g, '')
     .replace(/\s+data-cms-has-img="[^"]*"/g, '')
     .replace(/\s+data-cms-hidden="[^"]*"/g, '')
+    .replace(/\s+data-cms-applied="[^"]*"/g, '')
+    .replace(/\s+data-cms-section-key="[^"]*"/g, '')
+    .replace(/\s+data-cms-code-dirty="[^"]*"/g, '')
     .replace(/\s+contenteditable="[^"]*"/g, '');
 
   // Clean editor-only classes on elements

@@ -184,6 +184,10 @@
                 </div>
               </div>
               <input type="search" id="wfTreeSearch" placeholder="Filter layers..." class="wf-search">
+              <div class="wf-tree-filter">
+                <button type="button" class="tree-mode-btn active" data-tree-mode="all">All &amp; Divs</button>
+                <button type="button" class="tree-mode-btn" data-tree-mode="content">Text &amp; Media</button>
+              </div>
             </div>
             <div id="wfNavigatorTree" class="wf-tree"></div>
           </aside>
@@ -219,10 +223,17 @@
               </div>
 
               <div id="wfInspectorForm" class="wf-inspector" hidden>
+                <div id="inspBreadcrumb" class="insp-breadcrumb"></div>
                 <div class="insp-badge-row">
                   <span id="inspTagBadge" class="tag-pill">H1</span>
                   <code id="inspKeyCode" class="key-code"></code>
-                  <button type="button" id="inspJumpCodeBtn" class="mini-link-btn" style="margin-left:auto;flex:none;">&lt;/&gt; Code</button>
+                  <button type="button" id="inspParentBtn" class="mini-link-btn" title="Select parent container">↑ Parent</button>
+                  <button type="button" id="inspJumpCodeBtn" class="mini-link-btn" style="flex:none;">&lt;/&gt; Code</button>
+                </div>
+
+                <div id="inspChildrenBox" class="insp-children-box" hidden></div>
+                <div id="inspContainerNote" class="insp-container-note" hidden>
+                  Container selected — adjust box/layout styles below, pick a child element above, or open <strong>&lt;/&gt; Code</strong> to edit its full HTML/CSS.
                 </div>
 
                 <div id="inspTextGroup" class="insp-group">
@@ -318,6 +329,73 @@
                         <option value="center">Center</option>
                         <option value="right">Right</option>
                       </select>
+                    </label>
+                  </div>
+                  <div class="insp-row-2">
+                    <label>
+                      <span>Font Weight</span>
+                      <select id="inspFontWeight">
+                        <option value="">Default</option>
+                        <option value="400">Regular (400)</option>
+                        <option value="500">Medium (500)</option>
+                        <option value="600">SemiBold (600)</option>
+                        <option value="700">Bold (700)</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Opacity</span>
+                      <input type="text" id="inspOpacity" placeholder="e.g. 1 or 0.85">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="insp-group">
+                  <div class="insp-section-title">Container &amp; Box Layout</div>
+                  <div class="insp-row-2">
+                    <label>
+                      <span>Display</span>
+                      <select id="inspDisplay">
+                        <option value="">Default</option>
+                        <option value="block">block</option>
+                        <option value="flex">flex</option>
+                        <option value="grid">grid</option>
+                        <option value="inline-flex">inline-flex</option>
+                        <option value="inline-block">inline-block</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Gap</span>
+                      <input type="text" id="inspGap" placeholder="e.g. 16px">
+                    </label>
+                  </div>
+                  <div class="insp-row-2">
+                    <label>
+                      <span>Padding</span>
+                      <input type="text" id="inspPadding" placeholder="e.g. 24px or 16px 24px">
+                    </label>
+                    <label>
+                      <span>Margin</span>
+                      <input type="text" id="inspMargin" placeholder="e.g. 0 auto 24px">
+                    </label>
+                  </div>
+                  <div class="insp-row-2">
+                    <label>
+                      <span>Width</span>
+                      <input type="text" id="inspWidth" placeholder="e.g. 100% or 480px">
+                    </label>
+                    <label>
+                      <span>Max Width</span>
+                      <input type="text" id="inspMaxWidth" placeholder="e.g. 720px">
+                    </label>
+                  </div>
+                  <div class="insp-row-2">
+                    <label>
+                      <span>Border Radius</span>
+                      <input type="text" id="inspBorderRadius" placeholder="e.g. 16px">
+                    </label>
+                    <label>
+                      <span>Border</span>
+                      <input type="text" id="inspBorder" placeholder="e.g. 1px solid #cbd5e1">
                     </label>
                   </div>
                   <label class="check-row">

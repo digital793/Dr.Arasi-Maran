@@ -3,21 +3,20 @@
  * Loaded on all 7 public pages.
  */
 
-const SKIP_ANCESTOR_SELECTOR = 'svg, script, style, noscript, .ld, .ld *, [aria-hidden="true"]';
+const SKIP_TAGS = new Set([
+  'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'LINK', 'META', 'SOURCE', 'TRACK'
+]);
 
-const CANDIDATE_SELECTOR = [
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'p', 'blockquote', 'figcaption',
-  'dt', 'dd', 'summary', 'li',
-  'label', 'legend', 'th', 'td',
-  'a', 'button',
-  'b', 'strong', 'em', 'small', 'span', 'i',
-  '.note', '.role', '.sub', '.lead', '.tm-n', '.pg-q', '.xc', '.pct', '.ab-clinic-sub',
-  'img', '.ph', '.ri-ph', '.psb',
-  '.hx-vpz', '.rb-it', '.rb-st', '.pi', '.pst', '.v-rl-v'
-].join(',');
+const SKIP_CLASS_EXACT = new Set([
+  'ld', 'ap-w', 'wd', 'hz-ic', 'hz-lb', 'rv-dim', 'stk-dim', 'ar', 'rg', 'rb-pg'
+]);
 
 const INLINE_FORMAT_TAGS = new Set(['EM', 'STRONG', 'B', 'I', 'SMALL', 'MARK', 'SUB', 'SUP', 'BR']);
+
+const CONTAINER_TAGS = new Set([
+  'HEADER', 'FOOTER', 'NAV', 'MAIN', 'SECTION', 'DIV', 'ARTICLE', 'ASIDE',
+  'FIGURE', 'UL', 'OL', 'DL', 'FORM', 'TABLE', 'THEAD', 'TBODY', 'TR', 'PICTURE'
+]);
 
 function extractVideoSource(raw) {
   const val = String(raw || '').trim();
@@ -48,12 +47,16 @@ function isImageSlot(el) {
 function isVideoSlot(el) {
   return Boolean(
     el && (
+      el.tagName === 'VIDEO' ||
+      el.tagName === 'IFRAME' ||
       el.classList.contains('hx-vpz') ||
       el.classList.contains('rb-it') ||
       el.classList.contains('rb-st') ||
       el.classList.contains('pi') ||
       el.classList.contains('pst') ||
-      el.classList.contains('v-rl-v')
+      el.classList.contains('v-rl-v') ||
+      el.classList.contains('v-p2-stage') ||
+      el.classList.contains('pd-pl-in')
     )
   );
 }
@@ -61,43 +64,48 @@ function isVideoSlot(el) {
 function hasOnlyInlineFormatting(el) {
   if (!el || el.children.length === 0) return true;
   return [...el.children].every(
-    (c) => (INLINE_FORMAT_TAGS.has(c.tagName) || c.classList.contains('wd')) && hasOnlyInlineFormatting(c)
+    (c) => (INLINE_FORMAT_TAGS.has(c.tagName) || c.classList.contains('ap-w') || c.classList.contains('wd')) && hasOnlyInlineFormatting(c)
   );
 }
 
 function isContainerLink(el) {
   if (!el || el.tagName !== 'A') return false;
-  return Boolean(el.querySelector('h1, h2, h3, h4, h5, h6, p, div, ul, ol, dl, b, strong'));
+  return Boolean(el.querySelector('h1, h2, h3, h4, h5, h6, p, div, ul, ol, dl, b, strong, figure, span:not(.ar):not(.hz-lb)'));
 }
 
-function shouldSkipCandidate(el) {
-  if (!el || el.closest(SKIP_ANCESTOR_SELECTOR)) return true;
-  if (el.classList.contains('ar') || el.classList.contains('rg') || el.classList.contains('rb-pg') || el.classList.contains('wd')) return true;
-  if (el.classList.contains('psb') && el.closest('#pst')) return true;
-  if (el.classList.contains('rb-ph') || el.classList.contains('pph')) return true;
-  // Calendar day buttons & decorative empty icons
-  if (el.classList.contains('pg-d') || el.classList.contains('pg-cb') || el.classList.contains('rb-ctl') || el.classList.contains('pb')) return true;
-  // Don't index individual inner formatting tags when parent heading/paragraph owns the full sentence
+function isContainerNode(el) {
+  if (!el) return false;
+  if (CONTAINER_TAGS.has(el.tagName) || el.tagName === 'SVG' || el.tagName === 'svg') return true;
+  if (isContainerLink(el)) return true;
+  return Boolean(el.querySelector('h1, h2, h3, h4, h5, h6, p, div, ul, ol, dl, li, article, section, figure, img, video, iframe, svg, a, button, input, select, textarea, .ab3p-tx'));
+}
+
+function hasDirectTextOnly(el) {
+  if (!el) return false;
+  if (el.children.length === 0) return true;
+  if (/^(H[1-6]|P|BLOCKQUOTE|SUMMARY|DT|DD|FIGCAPTION|LI)$/.test(el.tagName) && hasOnlyInlineFormatting(el)) {
+    return true;
+  }
+  return false;
+}
+
+function shouldSkipNode(el) {
+  if (!el || el.nodeType !== 1) return true;
+  if (SKIP_TAGS.has(el.tagName)) return true;
+  if (el.id === 'cms-hover-badge' || el.id === 'cms-sel-toolbar') return true;
+  if (el.closest('.ld, .ap-w, .wd, .hz-ic, .hz-lb, #cms-hover-badge, #cms-sel-toolbar')) return true;
+  for (const cls of el.classList) {
+    if (SKIP_CLASS_EXACT.has(cls)) return true;
+  }
+  // Keep <svg> itself selectable as a whole diagram/icon, skip internal <path>/<circle>/<g> nodes
+  const ownerSvg = el.closest('svg');
+  if (ownerSvg && ownerSvg !== el) return true;
+  // Don't split inline formatting children (<em>, <strong>) inside single headings/paragraphs
   if (INLINE_FORMAT_TAGS.has(el.tagName) && el.parentElement) {
     const pTag = el.parentElement.tagName;
     if (/^(H[1-6]|P|BLOCKQUOTE|SUMMARY|DT|DD|FIGCAPTION|LI)$/.test(pTag) && hasOnlyInlineFormatting(el.parentElement)) {
       return true;
     }
-  }
-  // Don't index elements inside a video slot (video slot controls its own title/subtitle/quote)
-  if (el.closest('.rb-it, .pi, .v-rl-v') && !isVideoSlot(el)) return true;
-  // Don't index text wrappers that contain structured sub-blocks
-  if (/^(LI|LABEL|LEGEND|BUTTON|TD|TH)$/.test(el.tagName) && el.querySelector('h1,h2,h3,h4,p,div,a,button,input,select,textarea')) {
-    return true;
-  }
-  // For span/b/i/small/em inside an already-meaningful leaf button/a with direct text only, skip duplicate child unless parent is a card
-  if (el.tagName === 'SPAN' && el.children.length > 0 && !el.classList.contains('tx')) {
-    // e.g. span wrapping icon + text; check if it actually has direct text
-    let direct = '';
-    for (const n of el.childNodes) {
-      if (n.nodeType === Node.TEXT_NODE) direct += n.textContent;
-    }
-    if (!direct.trim()) return true;
   }
   return false;
 }
@@ -201,6 +209,9 @@ function cleanOuterHtml(el) {
     node.removeAttribute('data-cms-selected');
     node.removeAttribute('data-cms-has-img');
     node.removeAttribute('data-cms-hidden');
+    node.removeAttribute('data-cms-applied');
+    node.removeAttribute('data-cms-section-key');
+    node.removeAttribute('data-cms-code-dirty');
     node.removeAttribute('data-cms-custom-section');
     node.removeAttribute('contenteditable');
     if (node.classList) {
@@ -315,11 +326,92 @@ function injectCustomSectionsFromOverrides(overrides, replaceExisting = false) {
   }
 }
 
+function getElementPreviewLabel(el, slotImg, slotVid, containerLink, isContainer) {
+  const tag = el.tagName.toLowerCase();
+  if (slotVid) {
+    return (
+      el.dataset.t ||
+      el.querySelector('b')?.textContent.trim() ||
+      el.getAttribute('aria-label') ||
+      el.getAttribute('src')?.split('/').pop() ||
+      el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40) ||
+      'Video'
+    );
+  }
+  if (slotImg) {
+    return (
+      el.getAttribute('alt') ||
+      el.getAttribute('src')?.split('/').pop() ||
+      el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40) ||
+      'Image'
+    );
+  }
+  if (tag === 'svg') {
+    const idPart = el.id ? `#${el.id}` : '';
+    const aria = el.getAttribute('aria-label') || '';
+    const cls = [...el.classList].filter((c) => !['ap-in', 'on'].includes(c))[0];
+    return aria || idPart || (cls ? `.${cls}` : 'SVG Vector');
+  }
+  if (containerLink || tag === 'button') {
+    const t =
+      el.querySelector('.ab3p-tt, h1, h2, h3, h4, b, strong')?.textContent.trim() ||
+      getDirectText(el).trim() ||
+      el.getAttribute('aria-label') ||
+      el.textContent.trim();
+    const clean = (t || '').replace(/\s+/g, ' ').slice(0, 40);
+    if (clean) return clean;
+  }
+  if (isContainer) {
+    const idPart = el.id ? `#${el.id}` : '';
+    const clsList = [...el.classList].filter((c) => !['ap-h', 'ap-t', 'ap-m', 'ap-in', 'rv', 'rv-on', 'on', 'active'].includes(c));
+    const clsPart = clsList.length ? `.${clsList.slice(0, 2).join('.')}` : '';
+    const shortHeading = el.querySelector(':scope > h1, :scope > h2, :scope > h3, :scope > b, :scope > p')?.textContent.trim().replace(/\s+/g, ' ').slice(0, 26);
+    if (idPart || clsPart) {
+      return shortHeading ? `${idPart || clsPart} · ${shortHeading}` : `${idPart}${clsPart}`;
+    }
+    if (shortHeading) return shortHeading;
+    const direct = getDirectText(el).trim().replace(/\s+/g, ' ').slice(0, 38);
+    return direct || `${tag} container`;
+  }
+  const direct = getDirectText(el).trim().replace(/\s+/g, ' ').slice(0, 42);
+  if (direct) return direct;
+  const fallbackTxt = el.textContent.trim().replace(/\s+/g, ' ').slice(0, 42);
+  if (fallbackTxt) return fallbackTxt;
+  const aria = el.getAttribute('aria-label') || el.getAttribute('title') || '';
+  if (aria) return aria.slice(0, 40);
+  const cls = [...el.classList].filter((c) => !['ap-in', 'on'].includes(c))[0];
+  return (el.id ? `#${el.id}` : cls ? `.${cls}` : tag.toUpperCase());
+}
+
 function indexEditableElements() {
-  const containers = [
-    ...document.querySelectorAll('body > header, main > section, main > div.hro, main > div.ab6, body > footer')
-  ];
-  const fallbackContainers = containers.length ? containers : [document.body];
+  const topCandidates = [];
+  const hdr = document.querySelector('body > header');
+  if (hdr) topCandidates.push(hdr);
+  const mainEl = document.querySelector('main');
+  if (mainEl) {
+    for (const child of mainEl.children) {
+      if (!SKIP_TAGS.has(child.tagName) && !child.classList.contains('ld')) {
+        topCandidates.push(child);
+      }
+    }
+  }
+  const ftr = document.querySelector('body > footer');
+  if (ftr) topCandidates.push(ftr);
+  // Also include floating top-level buttons like WhatsApp / chat pills inside body
+  for (const child of document.body.children) {
+    if (
+      child === hdr || child === mainEl || child === ftr ||
+      SKIP_TAGS.has(child.tagName) ||
+      child.id === 'cms-hover-badge' ||
+      child.id === 'cms-sel-toolbar' ||
+      child.classList.contains('ld')
+    ) continue;
+    if (child.tagName === 'A' || child.tagName === 'BUTTON' || child.tagName === 'DIV' || child.tagName === 'SECTION') {
+      topCandidates.push(child);
+    }
+  }
+
+  const fallbackContainers = topCandidates.length ? topCandidates : [document.body];
 
   const elementMap = new Map();
   const originalMap = new Map();
@@ -333,51 +425,21 @@ function indexEditableElements() {
     sectionElMap.set(meta.id, container);
     elementMap.set(secKey, container);
     originalMap.set(secKey, snapshotElement(container));
-    if (!container.getAttribute('data-cms-id')) {
-      // keep section key reachable without cluttering hover unless explicitly selected
-    }
+    container.setAttribute('data-cms-section-key', secKey);
 
     const sectionItems = [];
     const tagCounters = {};
 
-    const candidates = container.querySelectorAll(CANDIDATE_SELECTOR);
-    candidates.forEach((el) => {
-      if (seen.has(el) || shouldSkipCandidate(el)) return;
+    const walk = (el, depth, parentKey) => {
+      if (shouldSkipNode(el) || seen.has(el)) return;
+      seen.add(el);
 
       const tag = el.tagName.toLowerCase();
       const slotImg = isImageSlot(el);
       const slotVid = isVideoSlot(el);
       const containerLink = isContainerLink(el);
+      const containerNode = !slotImg && !slotVid && isContainerNode(el);
 
-      let preview = '';
-      if (slotVid) {
-        preview =
-          el.dataset.t ||
-          el.querySelector('b')?.textContent.trim() ||
-          el.getAttribute('aria-label') ||
-          el.textContent.trim().replace(/\s+/g, ' ').slice(0, 44) ||
-          'Video slot';
-      } else if (slotImg) {
-        preview =
-          el.getAttribute('alt') ||
-          el.getAttribute('src')?.split('/').pop() ||
-          el.textContent.trim().replace(/\s+/g, ' ').slice(0, 44) ||
-          'Image slot';
-      } else if (containerLink) {
-        preview =
-          el.querySelector('h1,h2,h3,b')?.textContent.trim().slice(0, 44) ||
-          el.getAttribute('aria-label') ||
-          el.getAttribute('href') ||
-          'Link card';
-      } else {
-        preview =
-          getDirectText(el).trim().replace(/\s+/g, ' ').slice(0, 44) ||
-          (tag === 'a' ? (el.getAttribute('aria-label') || el.getAttribute('title') || '') : '');
-      }
-
-      if (!slotImg && !slotVid && !containerLink && !preview) return;
-
-      seen.add(el);
       tagCounters[tag] = (tagCounters[tag] || 0) + 1;
       const key = `${meta.id}.${tag}.${tagCounters[tag]}`;
 
@@ -385,29 +447,47 @@ function indexEditableElements() {
       elementMap.set(key, el);
       originalMap.set(key, snapshotElement(el));
 
+      const label = getElementPreviewLabel(el, slotImg, slotVid, containerLink, containerNode);
+
       sectionItems.push({
         elementKey: key,
+        parentKey,
+        depth,
         sectionId: meta.id,
         tagName: slotVid ? 'video' : (slotImg ? 'img' : tag),
-        label: preview || tag.toUpperCase(),
+        label,
         isImage: slotImg,
         isVideo: slotVid,
         isLink: tag === 'a',
+        isContainer: containerNode,
         isContainerLink: containerLink
       });
-    });
+
+      // Do not descend into svg primitives or specialized video slots
+      if (tag === 'svg' || slotVid) return;
+      for (const child of el.children) {
+        walk(child, depth + 1, key);
+      }
+    };
+
+    if (container.tagName === 'A' || container.tagName === 'BUTTON') {
+      // Floating top-level CTA/button outside main
+      walk(container, 0, secKey);
+    } else {
+      for (const child of container.children) {
+        walk(child, 0, secKey);
+      }
+    }
 
     const isCustom = container.hasAttribute('data-cms-custom-section');
-    if (sectionItems.length > 0 || isCustom) {
-      sections.push({
-        id: meta.id,
-        secKey,
-        label: meta.label,
-        tagName: container.tagName.toLowerCase(),
-        isCustom,
-        items: sectionItems
-      });
-    }
+    sections.push({
+      id: meta.id,
+      secKey,
+      label: meta.label,
+      tagName: container.tagName.toLowerCase(),
+      isCustom,
+      items: sectionItems
+    });
   });
 
   return { elementMap, originalMap, sectionElMap, sections };
@@ -451,7 +531,7 @@ function applyOverrideToElement(el, override, original, elementMap) {
         if (elementMap && key) elementMap.set(key, restored);
         el = restored;
       }
-    } else if (!isContainerLink(el)) {
+    } else if (!isContainerNode(el) && !isVideoSlot(el) && !isImageSlot(el)) {
       el.innerHTML = original.htmlContent;
     }
     if (original.hasImgAttr) el.setAttribute('data-cms-has-img', '1');
@@ -589,11 +669,32 @@ function applyOverrideToElement(el, override, original, elementMap) {
         if (pph) pph.textContent = youtubeId ? `YouTube: ${youtubeId}` : pph.textContent;
       }
       if (typeof window.__psRefresh === 'function') window.__psRefresh();
+    } else if (el.tagName === 'VIDEO') {
+      const targetSrc = directVideoUrl || st.videoUrl || '';
+      if (targetSrc) el.setAttribute('src', targetSrc);
+      if (st.videoTitle) el.setAttribute('title', st.videoTitle);
+    } else if (el.tagName === 'IFRAME') {
+      const embedUrl = youtubeId ? `https://www.youtube.com/embed/${encodeURIComponent(youtubeId)}` : directVideoUrl;
+      if (embedUrl) el.setAttribute('src', embedUrl);
+      if (st.videoTitle) el.setAttribute('title', st.videoTitle);
+    } else if (el.classList.contains('v-p2-stage') || el.classList.contains('pd-pl-in')) {
+      el.dataset.yt = youtubeId;
+      el.dataset.videoUrl = directVideoUrl;
+      if (youtubeId) el.setAttribute('href', `https://www.youtube.com/watch?v=${youtubeId}`);
+      else if (directVideoUrl) el.setAttribute('href', directVideoUrl);
+      if (st.videoTitle) {
+        const b = el.querySelector('.v-p2-meta b, [data-pl-title]');
+        if (b) b.textContent = st.videoTitle;
+      }
+      if (st.videoSubtitle) {
+        const sm = el.querySelector('.v-p2-meta small, [data-pl-meta]');
+        if (sm) sm.textContent = st.videoSubtitle;
+      }
     }
     if (el.classList.contains('rb-it') && typeof window.__rbRefresh === 'function') {
       window.__rbRefresh();
     }
-  } else if (!isContainerLink(el)) {
+  } else if (!isContainerNode(el) || hasDirectTextOnly(el)) {
     if (override.textContent !== null && override.textContent !== undefined) {
       setDirectText(el, override.textContent);
     }
@@ -616,6 +717,15 @@ function applyOverrideToElement(el, override, original, elementMap) {
     if (s.fontSize) el.style.fontSize = s.fontSize;
     if (s.textAlign) el.style.textAlign = s.textAlign;
     if (s.fontWeight) el.style.fontWeight = s.fontWeight;
+    if (s.padding) el.style.padding = s.padding;
+    if (s.margin) el.style.margin = s.margin;
+    if (s.borderRadius) el.style.borderRadius = s.borderRadius;
+    if (s.display) el.style.display = s.display;
+    if (s.gap) el.style.gap = s.gap;
+    if (s.width) el.style.width = s.width;
+    if (s.maxWidth) el.style.maxWidth = s.maxWidth;
+    if (s.border) el.style.border = s.border;
+    if (s.opacity) el.style.opacity = s.opacity;
   }
 
   if (override.hidden) {
@@ -727,16 +837,21 @@ function initVisualEditorBridge(ctx) {
   editorStyle.textContent = `
     body.cms-editor-active [data-cms-id] {
       cursor: pointer !important;
+      pointer-events: auto !important;
       transition: outline-color .12s ease;
+    }
+    body.cms-editor-active :is(.band-r, .hz-glow, .hz-topg, .v-fl, .gh, .stk-dim, .rv-dim, .ab6-slot, .tr-tick) {
+      pointer-events: none !important;
     }
     body.cms-editor-active [data-cms-id]:hover {
       outline: 2px solid rgba(37, 99, 235, 0.72) !important;
-      outline-offset: 3px !important;
+      outline-offset: 2px !important;
     }
     body.cms-editor-active [data-cms-selected="1"] {
       outline: 2px solid #2563eb !important;
-      outline-offset: 4px !important;
+      outline-offset: 3px !important;
       box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16) !important;
+      opacity: 1 !important;
     }
     body.cms-editor-active [contenteditable="true"],
     body.cms-editor-active [contenteditable="plaintext-only"] {
@@ -919,6 +1034,11 @@ function initVisualEditorBridge(ctx) {
       } else if (el.classList.contains('hx-vpz')) {
         if (!videoTitle) videoTitle = el.dataset.videoTitle || el.getAttribute('aria-label') || '';
         if (!videoSubtitle) videoSubtitle = el.querySelector('.hx-dur')?.textContent.trim() || '';
+      } else if (el.classList.contains('v-p2-stage') || el.classList.contains('pd-pl-in')) {
+        if (!videoTitle) videoTitle = el.querySelector('.v-p2-meta b, [data-pl-title]')?.textContent.trim() || '';
+        if (!videoSubtitle) videoSubtitle = el.querySelector('.v-p2-meta small, [data-pl-meta]')?.textContent.trim() || '';
+      } else if (el.tagName === 'VIDEO' || el.tagName === 'IFRAME') {
+        if (!videoTitle) videoTitle = el.getAttribute('title') || el.getAttribute('aria-label') || '';
       }
     }
 
@@ -926,8 +1046,56 @@ function initVisualEditorBridge(ctx) {
     const customSecId = el.getAttribute('data-cms-custom-section') || (key.startsWith('__custom_section__:') ? key.slice('__custom_section__:'.length) : '');
     const cssLookupId = customSecId || (isSectionContainer ? sectionId : key);
     const existingCss = document.querySelector(`style[data-cms-style="${CSS.escape(cssLookupId)}"]`)?.textContent || st.customCss || st.css || '';
-    const hasBlockChildren = Boolean(el.querySelector('section,article,div,ul,ol,dl,form,table'));
-    const canEditText = !isSectionContainer && !slotIsImg && !slotIsVid && !containerLink && !(el.tagName === 'DIV' && hasBlockChildren);
+    const containerNode = isSectionContainer || (!slotIsImg && !slotIsVid && isContainerNode(el));
+    const canEditText = !isSectionContainer && !slotIsImg && !slotIsVid && !containerLink && (!containerNode || hasDirectTextOnly(el));
+
+    // Build DOM ancestor breadcrumb from section root down to current element
+    const ancestors = [];
+    const secEl = sectionId ? sectionElMap.get(sectionId) : null;
+    if (secEl && sectionId) {
+      ancestors.push({
+        elementKey: `__sec__:${sectionId}`,
+        tagName: secEl.tagName.toLowerCase(),
+        label: secEl.id ? `#${secEl.id}` : secEl.tagName.toLowerCase()
+      });
+    }
+    const chain = [];
+    let cur = el;
+    while (cur && cur !== document.body && cur !== secEl) {
+      const k = cur.getAttribute('data-cms-id');
+      if (k) {
+        const cls = [...cur.classList].filter((c) => !['ap-h', 'ap-t', 'ap-m', 'ap-in', 'rv', 'rv-on', 'on', 'active'].includes(c))[0];
+        chain.unshift({
+          elementKey: k,
+          tagName: cur.tagName.toLowerCase(),
+          label: cur.id ? `#${cur.id}` : cls ? `.${cls}` : cur.tagName.toLowerCase()
+        });
+      }
+      cur = cur.parentElement;
+    }
+    ancestors.push(...chain);
+
+    // Direct indexed children (makes picking inside containers effortless)
+    const childItems = [];
+    if (containerNode) {
+      for (const ch of el.children) {
+        const ck = ch.getAttribute('data-cms-id');
+        if (ck) {
+          childItems.push({
+            elementKey: ck,
+            tagName: isVideoSlot(ch) ? 'video' : isImageSlot(ch) ? 'img' : ch.tagName.toLowerCase(),
+            label: getElementPreviewLabel(ch, isImageSlot(ch), isVideoSlot(ch), isContainerLink(ch), isContainerNode(ch))
+          });
+        }
+      }
+    }
+
+    const detectedVideoSrc =
+      st.videoUrl ||
+      el.dataset.yt ||
+      el.dataset.videoUrl ||
+      (el.tagName === 'IFRAME' || el.tagName === 'VIDEO' ? (el.getAttribute('src') || el.querySelector('source')?.getAttribute('src') || '') : '') ||
+      (el.tagName === 'A' && isVideoSlot(el) ? (el.getAttribute('href') || '') : '');
 
     return {
       elementKey: key,
@@ -935,6 +1103,9 @@ function initVisualEditorBridge(ctx) {
       isSectionContainer,
       isCustomSection: Boolean(customSecId),
       customSectionId: customSecId,
+      isContainer: containerNode,
+      ancestors,
+      childItems,
       tagName: slotIsVid ? 'video' : (slotIsImg ? 'img' : el.tagName.toLowerCase()),
       isImage: slotIsImg,
       isVideo: slotIsVid,
@@ -953,7 +1124,7 @@ function initVisualEditorBridge(ctx) {
       parentOpenInNewTab: parentA ? Boolean(parentOv.style?.openInNewTab ?? (parentA.getAttribute('target') === '_blank')) : false,
       srcUrl: slotImgEl ? (slotImgEl.getAttribute('src') || '') : (ov.srcUrl || ''),
       altText: slotImgEl ? (slotImgEl.getAttribute('alt') || '') : (ov.altText || orig.textContent?.trim() || ''),
-      videoUrl: st.videoUrl || el.dataset.yt || el.dataset.videoUrl || '',
+      videoUrl: detectedVideoSrc,
       videoTitle,
       videoSubtitle,
       videoQuote,
@@ -999,28 +1170,13 @@ function initVisualEditorBridge(ctx) {
     if (act === 'parent') {
       const secId = findSectionIdForEl(el);
       const secEl = secId ? sectionElMap.get(secId) : null;
-      let p = el.parentElement;
-      while (p && p !== document.body && p !== secEl) {
-        if (/^(DIV|ARTICLE|LI|OL|UL|DL|FIGURE|FORM|SECTION|HEADER|FOOTER|A|BUTTON)$/.test(p.tagName)) {
-          break;
-        }
-        p = p.parentElement;
-      }
-      if (!p || p === document.body || p === secEl) {
+      const parentIndexed = el.parentElement?.closest('[data-cms-id], [data-cms-section-key]');
+      if (!parentIndexed || el === secEl || parentIndexed === document.body) {
         if (secId) selectKey(`__sec__:${secId}`, false);
         return;
       }
-      let pKey = p.getAttribute('data-cms-id');
-      if (!pKey) {
-        const tag = p.tagName.toLowerCase();
-        const same = secEl ? [...secEl.querySelectorAll(tag)].indexOf(p) + 1 : 1;
-        pKey = `${secId || 'page'}.${tag}.wrap${same}`;
-        p.setAttribute('data-cms-id', pKey);
-        elementMap.set(pKey, p);
-        originalMap.set(pKey, snapshotElement(p));
-        pristineOuterHtmlMap.set(pKey, originalMap.get(pKey).outerHtml);
-      }
-      selectKey(pKey, false);
+      const pKey = parentIndexed.getAttribute('data-cms-id') || parentIndexed.getAttribute('data-cms-section-key');
+      if (pKey) selectKey(pKey, false);
     } else if (act === 'section') {
       const secId = findSectionIdForEl(el);
       if (secId) selectKey(`__sec__:${secId}`, false);
@@ -1039,11 +1195,29 @@ function initVisualEditorBridge(ctx) {
   }
 
   function startInlineEdit(el) {
-    if (!el || isImageSlot(el) || isVideoSlot(el) || isContainerLink(el)) return;
+    if (!el || isImageSlot(el) || isVideoSlot(el) || isContainerLink(el) || (isContainerNode(el) && !hasDirectTextOnly(el))) return;
     stopInlineEdit();
     inlineEditingEl = el;
     el.setAttribute('contenteditable', 'plaintext-only');
     el.focus();
+  }
+
+  function pickTargetAtPoint(e) {
+    if (e.target?.closest?.('#cms-sel-toolbar, #cms-hover-badge')) return null;
+    const stack = document.elementsFromPoint(e.clientX, e.clientY);
+    for (const node of stack) {
+      if (node.closest('#cms-sel-toolbar, #cms-hover-badge, .ld')) continue;
+      if (node.matches('.band-r, .hz-glow, .hz-topg, .v-fl, .gh, .stk-dim, .rv-dim, .ab6-slot, .tr-tick')) continue;
+      const hit = node.closest('[data-cms-id]');
+      if (hit) {
+        const cs = getComputedStyle(hit);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) {
+          continue;
+        }
+        return hit;
+      }
+    }
+    return e.target?.closest?.('[data-cms-id], [data-cms-section-key]') || null;
   }
 
   document.addEventListener('pointermove', (e) => {
@@ -1051,7 +1225,7 @@ function initVisualEditorBridge(ctx) {
       badge.style.display = 'none';
       return;
     }
-    const target = e.target.closest('[data-cms-id]');
+    const target = pickTargetAtPoint(e);
     if (!target) {
       badge.style.display = 'none';
       return;
@@ -1062,16 +1236,17 @@ function initVisualEditorBridge(ctx) {
       : isImageSlot(target)
         ? 'img'
         : target.tagName.toLowerCase();
-    const key = target.getAttribute('data-cms-id');
+    const key = target.getAttribute('data-cms-id') || target.getAttribute('data-cms-section-key');
     badge.textContent = `${tag.toUpperCase()} · ${key}`;
     badge.style.display = 'block';
-    badge.style.left = `${Math.max(8, Math.min(window.innerWidth - 220, rect.left))}px`;
+    badge.style.left = `${Math.max(8, Math.min(window.innerWidth - 240, rect.left))}px`;
     badge.style.top = `${Math.max(8, rect.top - 24)}px`;
   }, true);
 
   document.addEventListener('click', (e) => {
     if (editorMode !== 'edit') return;
-    const target = e.target.closest('[data-cms-id]');
+    if (e.target?.closest?.('#cms-sel-toolbar')) return;
+    const target = pickTargetAtPoint(e);
     if (!target) return;
 
     const anchor = e.target.closest('a');
@@ -1079,8 +1254,9 @@ function initVisualEditorBridge(ctx) {
     if (anchor || button) e.preventDefault();
 
     e.stopPropagation();
-    const key = target.getAttribute('data-cms-id');
-    if (selectedKey === key && !isImageSlot(target) && !isVideoSlot(target) && !isContainerLink(target)) {
+    const key = target.getAttribute('data-cms-id') || target.getAttribute('data-cms-section-key');
+    if (!key) return;
+    if (selectedKey === key && !isImageSlot(target) && !isVideoSlot(target) && !isContainerLink(target) && (!isContainerNode(target) || hasDirectTextOnly(target))) {
       startInlineEdit(target);
     } else {
       selectKey(key, false);
@@ -1089,12 +1265,16 @@ function initVisualEditorBridge(ctx) {
 
   document.addEventListener('dblclick', (e) => {
     if (editorMode !== 'edit') return;
-    const target = e.target.closest('[data-cms-id]');
-    if (!target || isImageSlot(target) || isVideoSlot(target) || isContainerLink(target)) return;
+    if (e.target?.closest?.('#cms-sel-toolbar')) return;
+    const target = pickTargetAtPoint(e);
+    if (!target || isImageSlot(target) || isVideoSlot(target) || isContainerLink(target) || (isContainerNode(target) && !hasDirectTextOnly(target))) return;
     e.preventDefault();
     e.stopPropagation();
-    selectKey(target.getAttribute('data-cms-id'), false);
-    startInlineEdit(target);
+    const key = target.getAttribute('data-cms-id');
+    if (key) {
+      selectKey(key, false);
+      startInlineEdit(target);
+    }
   }, true);
 
   document.addEventListener('input', (e) => {
@@ -1311,6 +1491,60 @@ function initVisualEditorBridge(ctx) {
   });
 
   postTree();
+
+  // Re-index automatically after page scripts mount dynamic lists/videos (e.g. podcast grid, tabs)
+  let mutTimer = null;
+  const scheduleReindex = () => {
+    clearTimeout(mutTimer);
+    mutTimer = setTimeout(() => {
+      const prevCount = elementMap.size;
+      const next = indexEditableElements();
+      elementMap = next.elementMap;
+      sectionElMap = next.sectionElMap;
+      sections = next.sections;
+      next.originalMap.forEach((orig, k) => {
+        if (!pristineOuterHtmlMap.has(k) && orig?.outerHtml) pristineOuterHtmlMap.set(k, orig.outerHtml);
+        if (!originalMap.has(k)) originalMap.set(k, orig);
+      });
+      // Re-apply any saved overrides for newly mounted dynamic elements
+      for (const [key, ov] of Object.entries(workingOverrides)) {
+        if (key.startsWith('__custom_section__:')) continue;
+        const targetEl = elementMap.get(key);
+        if (targetEl && !targetEl.hasAttribute('data-cms-applied')) {
+          applyOverrideToElement(targetEl, ov, originalMap.get(key), elementMap);
+          targetEl.setAttribute('data-cms-applied', '1');
+        }
+      }
+      if (selectedKey && elementMap.has(selectedKey)) {
+        elementMap.get(selectedKey).setAttribute('data-cms-selected', '1');
+        requestAnimationFrame(positionSelToolbar);
+      }
+      if (elementMap.size !== prevCount) {
+        postTree();
+      }
+    }, 280);
+  };
+
+  window.addEventListener('load', scheduleReindex, { once: true });
+  setTimeout(scheduleReindex, 500);
+
+  const mainRoot = document.querySelector('main') || document.body;
+  const domObs = new MutationObserver((mutations) => {
+    const meaningful = mutations.some((m) =>
+      [...m.addedNodes].some(
+        (n) =>
+          n.nodeType === 1 &&
+          n.id !== 'cms-hover-badge' &&
+          n.id !== 'cms-sel-toolbar' &&
+          !n.classList?.contains('ap-w') &&
+          !n.classList?.contains('wd') &&
+          !n.classList?.contains('hz-ic') &&
+          !n.classList?.contains('hz-lb')
+      )
+    );
+    if (meaningful) scheduleReindex();
+  });
+  domObs.observe(mainRoot, { childList: true, subtree: true });
 }
 
 async function initCmsRuntime() {
@@ -1349,7 +1583,8 @@ async function initCmsRuntime() {
     if (ov?.style?.codeMode === 'outer' && ov.htmlContent) {
       const el = elementMap.get(key);
       if (el) {
-        applyOverrideToElement(el, ov, originalMap.get(key), elementMap);
+        const nextEl = applyOverrideToElement(el, ov, originalMap.get(key), elementMap);
+        nextEl?.setAttribute('data-cms-applied', '1');
         hadOuterCode = true;
       }
     }
@@ -1367,7 +1602,25 @@ async function initCmsRuntime() {
     if (key.startsWith('__custom_section__:')) continue;
     if (ov?.style?.codeMode === 'outer' && ov.htmlContent) continue;
     const el = elementMap.get(key);
-    if (el) applyOverrideToElement(el, ov, originalMap.get(key), elementMap);
+    if (el) {
+      const nextEl = applyOverrideToElement(el, ov, originalMap.get(key), elementMap);
+      nextEl?.setAttribute('data-cms-applied', '1');
+    }
+  }
+
+  // Public fallback: apply overrides for elements mounted dynamically after DOMContentLoaded
+  if (!isEditorIframe && Object.keys(overrides).length > 0) {
+    window.addEventListener('load', () => {
+      const fresh = indexEditableElements();
+      for (const [key, ov] of Object.entries(overrides)) {
+        if (key.startsWith('__custom_section__:')) continue;
+        const el = fresh.elementMap.get(key);
+        if (el && !el.hasAttribute('data-cms-applied')) {
+          const nextEl = applyOverrideToElement(el, ov, fresh.originalMap.get(key), fresh.elementMap);
+          nextEl?.setAttribute('data-cms-applied', '1');
+        }
+      }
+    }, { once: true });
   }
 
   if (data) {

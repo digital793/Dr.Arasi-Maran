@@ -22,6 +22,7 @@ const state = {
     dirtyKeys: new Set(),
     collapsedSections: new Set(),
     allCollapsed: false,
+    treeMode: 'all',
     selected: null
   }
 };
@@ -704,47 +705,74 @@ document.querySelectorAll('.wf-tab').forEach((btn) => {
   btn.addEventListener('click', () => switchRightTab(btn.dataset.rtab));
 });
 
+document.querySelectorAll('.tree-mode-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tree-mode-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.editor.treeMode = btn.dataset.treeMode || 'all';
+    renderNavigatorTree();
+  });
+});
+
+function getTagBadgeClass(tagName, isContainer) {
+  if (tagName === 'img') return 'tag-img';
+  if (tagName === 'video') return 'tag-vid';
+  if (tagName === 'svg') return 'tag-svg';
+  if (tagName === 'a') return 'tag-link';
+  if (isContainer || /^(div|article|section|ul|ol|figure|nav|form|table)$/.test(tagName)) return 'tag-div';
+  return '';
+}
+
 function renderNavigatorTree() {
   const filter = $('wfTreeSearch').value.trim().toLowerCase();
+  const mode = state.editor.treeMode || 'all';
   const tree = state.editor.tree || [];
   const selectedKey = state.editor.selected?.elementKey;
 
   $('wfNavigatorTree').innerHTML = tree
     .map((sec) => {
-      const items = sec.items.filter(
-        (it) =>
-          !filter ||
+      const items = sec.items.filter((it) => {
+        if (mode === 'content' && it.isContainer && !it.isLink && !it.isImage && !it.isVideo && it.tagName !== 'svg') {
+          return false;
+        }
+        if (!filter) return true;
+        return (
           it.label.toLowerCase().includes(filter) ||
           it.tagName.includes(filter) ||
           it.elementKey.toLowerCase().includes(filter)
-      );
-      if (!items.length && !sec.isCustom) return '';
-      const hasSelected = selectedKey && (
-        selectedKey === sec.secKey ||
-        items.some((it) => it.elementKey === selectedKey)
+        );
+      });
+      if (!items.length && !sec.isCustom && mode === 'content') return '';
+      const isSecSelected = selectedKey === sec.secKey;
+      const hasSelected = Boolean(
+        isSecSelected || (selectedKey && items.some((it) => it.elementKey === selectedKey))
       );
       const isCollapsed = !filter && !hasSelected && state.editor.collapsedSections.has(sec.id);
 
       return `
         <div class="tree-sec ${isCollapsed ? 'collapsed' : ''} ${sec.isCustom ? 'tree-sec-custom' : ''}" data-sec="${escapeHtml(sec.id)}">
-          <div class="tree-sec-row">
+          <div class="tree-sec-row ${isSecSelected ? 'active-sec' : ''}">
             <button type="button" class="tree-sec-btn" data-sec-toggle="${escapeHtml(sec.id)}">
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
                 <span class="tree-sec-caret">${isCollapsed ? '▸' : '▾'}</span>${escapeHtml(sec.label)}${sec.isCustom ? ' ✦' : ''}
               </span>
               <span style="color:#64748b;font-weight:500;">${items.length}</span>
             </button>
+            <button type="button" class="tree-sec-act" data-sec-select="${escapeHtml(sec.id)}" title="Select section container">SEC</button>
             <button type="button" class="tree-sec-act" data-sec-code="${escapeHtml(sec.id)}" title="Edit section HTML/CSS code">&lt;/&gt;</button>
             <button type="button" class="tree-sec-act" data-sec-add="${escapeHtml(sec.id)}" title="Insert new custom section below">+</button>
           </div>
           <div class="tree-items">
-            ${items.map((it) => `
-              <button type="button" class="tree-el ${selectedKey === it.elementKey ? 'active' : ''}" data-key="${escapeHtml(it.elementKey)}">
-                <span class="tree-tag">${escapeHtml(it.tagName)}</span>
+            ${items.map((it) => {
+              const depth = mode === 'content' ? 0 : (it.depth || 0);
+              const badgeCls = getTagBadgeClass(it.tagName, it.isContainer);
+              return `
+              <button type="button" class="tree-el ${selectedKey === it.elementKey ? 'active' : ''}" style="--depth:${depth}" data-key="${escapeHtml(it.elementKey)}">
+                <span class="tree-tag ${badgeCls}">${escapeHtml(it.tagName)}</span>
                 <span class="tree-lbl">${escapeHtml(it.label)}</span>
                 ${state.editor.overrides[it.elementKey] ? '<span class="mod-dot" title="Modified"></span>' : ''}
-              </button>
-            `).join('')}
+              </button>`;
+            }).join('')}
           </div>
         </div>
       `;
@@ -760,6 +788,15 @@ function renderNavigatorTree() {
         state.editor.collapsedSections.add(id);
       }
       renderNavigatorTree();
+    });
+  });
+
+  document.querySelectorAll('[data-sec-select]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $('wfIframe').contentWindow?.postMessage(
+        { type: 'CMS_SELECT_SECTION', sectionId: btn.dataset.secSelect, openCode: false },
+        '*'
+      );
     });
   });
 
@@ -786,6 +823,11 @@ function renderNavigatorTree() {
       );
     });
   });
+
+  const activeNode = $('wfNavigatorTree').querySelector('.tree-el.active');
+  if (activeNode) {
+    activeNode.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 $('wfCollapseAllBtn').addEventListener('click', () => {
@@ -809,6 +851,50 @@ function populateInspector(el) {
 
   $('inspTagBadge').textContent = (el.isSectionContainer ? 'SECTION' : (el.tagName || 'EL')).toUpperCase();
   $('inspKeyCode').textContent = el.elementKey;
+  $('inspParentBtn').disabled = Boolean(el.isSectionContainer);
+
+  // Render DOM Ancestor Breadcrumb
+  const crumbs = Array.isArray(el.ancestors) ? el.ancestors : [];
+  if (crumbs.length > 0) {
+    $('inspBreadcrumb').hidden = false;
+    $('inspBreadcrumb').innerHTML = crumbs
+      .map((c, idx) => {
+        const isLast = idx === crumbs.length - 1;
+        return `<button type="button" class="crumb-btn ${isLast ? 'active' : ''}" data-crumb-key="${escapeHtml(c.elementKey)}" title="${escapeHtml(c.tagName + ' ' + c.label)}">${escapeHtml(c.tagName.toUpperCase())} ${escapeHtml(c.label)}</button>`;
+      })
+      .join('<span class="crumb-sep">›</span>');
+    $('inspBreadcrumb').querySelectorAll('[data-crumb-key]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $('wfIframe').contentWindow?.postMessage({ type: 'CMS_SELECT_ELEMENT', elementKey: btn.dataset.crumbKey }, '*');
+      });
+    });
+  } else {
+    $('inspBreadcrumb').hidden = true;
+  }
+
+  // Render direct children chips for containers
+  const kids = Array.isArray(el.childItems) ? el.childItems : [];
+  if (kids.length > 0) {
+    $('inspChildrenBox').hidden = false;
+    $('inspChildrenBox').innerHTML =
+      `<span class="ch-lbl">Inner Elements (${kids.length}) — click to select</span>` +
+      kids
+        .slice(0, 18)
+        .map(
+          (ch) =>
+            `<button type="button" class="child-chip" data-child-key="${escapeHtml(ch.elementKey)}"><b>${escapeHtml(ch.tagName)}</b><span>${escapeHtml(ch.label)}</span></button>`
+        )
+        .join('');
+    $('inspChildrenBox').querySelectorAll('[data-child-key]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $('wfIframe').contentWindow?.postMessage({ type: 'CMS_SELECT_ELEMENT', elementKey: btn.dataset.childKey }, '*');
+      });
+    });
+  } else {
+    $('inspChildrenBox').hidden = true;
+  }
+
+  $('inspContainerNote').hidden = !(el.isContainer && !el.canEditText && !el.isImage && !el.isVideo);
 
   // Populate Code Editor tab simultaneously
   $('wfCodeEmpty').hidden = true;
@@ -859,6 +945,16 @@ function populateInspector(el) {
   $('inspBgText').value = st.backgroundColor || '';
   $('inspFontSize').value = st.fontSize || '';
   $('inspTextAlign').value = st.textAlign || '';
+  $('inspFontWeight').value = st.fontWeight || '';
+  $('inspOpacity').value = st.opacity || '';
+  $('inspDisplay').value = st.display || '';
+  $('inspGap').value = st.gap || '';
+  $('inspPadding').value = st.padding || '';
+  $('inspMargin').value = st.margin || '';
+  $('inspWidth').value = st.width || '';
+  $('inspMaxWidth').value = st.maxWidth || '';
+  $('inspBorderRadius').value = st.borderRadius || '';
+  $('inspBorder').value = st.border || '';
   $('inspHidden').checked = Boolean(el.hidden);
 
   renderNavigatorTree();
@@ -882,11 +978,30 @@ function pushInspectorPatch(extra = {}) {
   const sel = state.editor.selected;
   if (!sel) return;
 
+  const prevStyle = state.editor.overrides[sel.elementKey]?.style || sel.style || {};
   const style = {};
+  if (prevStyle.codeMode) style.codeMode = prevStyle.codeMode;
+  if (prevStyle.originalOuterHtml) style.originalOuterHtml = prevStyle.originalOuterHtml;
+  if (prevStyle.customCss) style.customCss = prevStyle.customCss;
+  if (prevStyle.css) style.css = prevStyle.css;
+  if (prevStyle.placement) style.placement = prevStyle.placement;
+  if (prevStyle.anchorSectionId) style.anchorSectionId = prevStyle.anchorSectionId;
+  if (prevStyle.label) style.label = prevStyle.label;
+
   if ($('inspColorText').value.trim()) style.color = $('inspColorText').value.trim();
   if ($('inspBgText').value.trim()) style.backgroundColor = $('inspBgText').value.trim();
   if ($('inspFontSize').value.trim()) style.fontSize = $('inspFontSize').value.trim();
   if ($('inspTextAlign').value) style.textAlign = $('inspTextAlign').value;
+  if ($('inspFontWeight').value) style.fontWeight = $('inspFontWeight').value;
+  if ($('inspOpacity').value.trim()) style.opacity = $('inspOpacity').value.trim();
+  if ($('inspDisplay').value) style.display = $('inspDisplay').value;
+  if ($('inspGap').value.trim()) style.gap = $('inspGap').value.trim();
+  if ($('inspPadding').value.trim()) style.padding = $('inspPadding').value.trim();
+  if ($('inspMargin').value.trim()) style.margin = $('inspMargin').value.trim();
+  if ($('inspWidth').value.trim()) style.width = $('inspWidth').value.trim();
+  if ($('inspMaxWidth').value.trim()) style.maxWidth = $('inspMaxWidth').value.trim();
+  if ($('inspBorderRadius').value.trim()) style.borderRadius = $('inspBorderRadius').value.trim();
+  if ($('inspBorder').value.trim()) style.border = $('inspBorder').value.trim();
 
   if (sel.isLink) {
     style.openInNewTab = $('inspOpenNewTab').checked;
@@ -948,8 +1063,16 @@ function pushInspectorPatch(extra = {}) {
   );
 }
 
-['inspText', 'inspHref', 'inspSrc', 'inspAlt', 'inspVideoUrl', 'inspVideoTitle', 'inspVideoSubtitle', 'inspVideoQuote', 'inspColorText', 'inspBgText', 'inspFontSize', 'inspTextAlign'].forEach((id) => {
+[
+  'inspText', 'inspHref', 'inspSrc', 'inspAlt', 'inspVideoUrl', 'inspVideoTitle', 'inspVideoSubtitle',
+  'inspVideoQuote', 'inspColorText', 'inspBgText', 'inspFontSize', 'inspTextAlign',
+  'inspFontWeight', 'inspOpacity', 'inspDisplay', 'inspGap', 'inspPadding', 'inspMargin',
+  'inspWidth', 'inspMaxWidth', 'inspBorderRadius', 'inspBorder'
+].forEach((id) => {
   $(id).addEventListener('input', () => pushInspectorPatch());
+});
+$('inspParentBtn').addEventListener('click', () => {
+  $('wfIframe').contentWindow?.postMessage({ type: 'CMS_SELECT_PARENT' }, '*');
 });
 $('inspOpenNewTab').addEventListener('change', () => pushInspectorPatch());
 $('inspFocusParentLinkBtn').addEventListener('click', () => {
