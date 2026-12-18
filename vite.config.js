@@ -15,11 +15,9 @@ export default defineConfig({
         main: resolve(__dirname, 'client/index.html'),
         about: resolve(__dirname, 'client/about.html'),
         treatments: resolve(__dirname, 'client/treatments.html'),
-        technology: resolve(__dirname, 'client/technology.html'),
         heartHealth: resolve(__dirname, 'client/heart-health.html'),
         podcast: resolve(__dirname, 'client/podcast.html'),
         bookAppointment: resolve(__dirname, 'client/book-appointment.html'),
-        home_v2: resolve(__dirname, 'client/home_v2.html'),
         admin: resolve(__dirname, 'client/admin.html')
       }
     }

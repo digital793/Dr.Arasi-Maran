@@ -27,51 +27,35 @@ export const PAGE_DEFINITIONS = [
   },
   {
     slug: 'treatments',
-    label: 'Treatments',
+    label: 'What I Treat',
     file: 'treatments.html',
-    defaultTitle: 'Treatments | Dr. Arasi Maran, Interventional Cardiologist in Chennai',
+    defaultTitle: 'What I Treat | Dr. Arasi Maran, Interventional Cardiologist',
     defaultDescription:
-      'Treatments by Dr. Arasi Maran: chronic total occlusions, calcified blockages, high-risk angioplasty, poor kidney function, left main and bifurcation disease, and heart attack care.'
-  },
-  {
-    slug: 'technology',
-    label: 'Technology',
-    file: 'technology.html',
-    defaultTitle: 'Technology | Dr. Arasi Maran, Interventional Cardiologist in Chennai',
-    defaultDescription:
-      'Advanced cardiac catheterization technology including rotational atherectomy, orbital atherectomy, laser angioplasty, IVL, IABP, and Impella.'
+      'Treatments by Dr. Arasi Maran: chronic total occlusions, calcified blockages, high-risk angioplasty, weak kidneys, left main and branch blockages, and heart attack care.'
   },
   {
     slug: 'heart-health',
     label: 'Heart Health',
     file: 'heart-health.html',
-    defaultTitle: 'Heart Health | Dr. Arasi Maran, Interventional Cardiologist in Chennai',
+    defaultTitle: 'Heart Health: Signs, Prevention and Women | Dr. Arasi Maran',
     defaultDescription:
-      'Patient-friendly heart health guides, emergency warning signs, women’s heart health, preventive checklists, and cardiac FAQs.'
+      'Plain answers on warning signs, heart attack vs cardiac arrest, women’s heart health, preventive checklists, and cardiac FAQs.'
   },
   {
     slug: 'podcast',
     label: 'Podcast',
     file: 'podcast.html',
-    defaultTitle: 'The Reboot Podcast | Dr. Arasi Maran',
+    defaultTitle: 'Infinite Health Podcast | Dr. Arasi Maran',
     defaultDescription:
-      'Watch and listen to The Reboot Podcast by Dr. Arasi Maran covering everyday heart care, preventive cardiology, and real patient stories.'
+      'Watch and listen to Infinite Health by Dr. Arasi Maran: conversations about the heart, food, and living well for longer.'
   },
   {
     slug: 'book-appointment',
     label: 'Book Appointment',
     file: 'book-appointment.html',
-    defaultTitle: 'Book an appointment | Dr. Arasi Maran',
+    defaultTitle: 'Book an Appointment | Dr. Arasi Maran',
     defaultDescription:
       'Book an OPD consultation or second opinion with Dr. Arasi Maran at Apollo Hospitals (Greams Road) or Kauvery Hospital (Alwarpet), Chennai.'
-  },
-  {
-    slug: 'home_v2',
-    label: 'Home V2',
-    file: 'home_v2.html',
-    defaultTitle: 'Dr. Arasi Maran | Interventional Cardiologist in Chennai',
-    defaultDescription:
-      'Dr. Arasi Maran is an interventional cardiologist at Apollo Hospitals and Kauvery Hospital in Chennai, specializing in complex angioplasty, CTO, and preventive cardiology.'
   }
 ];
 

@@ -3,7 +3,7 @@
  * Loaded on all 7 public pages.
  */
 
-const SKIP_ANCESTOR_SELECTOR = 'svg, script, style, noscript, [aria-hidden="true"], main[hidden], #pg-about[hidden], #pg-book[hidden], #pg-treat[hidden], #pg-pod[hidden], #pg-heart[hidden]';
+const SKIP_ANCESTOR_SELECTOR = 'svg, script, style, noscript, .ld, .ld *, [aria-hidden="true"]';
 
 const CANDIDATE_SELECTOR = [
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
@@ -14,7 +14,7 @@ const CANDIDATE_SELECTOR = [
   'b', 'strong', 'em', 'small', 'span', 'i',
   '.note', '.role', '.sub', '.lead', '.tm-n', '.pg-q', '.xc', '.pct', '.ab-clinic-sub',
   'img', '.ph', '.ri-ph', '.psb',
-  '.hx-vpz', '.rb-it', '.rb-st', '.pi', '.pst'
+  '.hx-vpz', '.rb-it', '.rb-st', '.pi', '.pst', '.v-rl-v'
 ].join(',');
 
 const INLINE_FORMAT_TAGS = new Set(['EM', 'STRONG', 'B', 'I', 'SMALL', 'MARK', 'SUB', 'SUP', 'BR']);
@@ -52,7 +52,8 @@ function isVideoSlot(el) {
       el.classList.contains('rb-it') ||
       el.classList.contains('rb-st') ||
       el.classList.contains('pi') ||
-      el.classList.contains('pst')
+      el.classList.contains('pst') ||
+      el.classList.contains('v-rl-v')
     )
   );
 }
@@ -84,7 +85,7 @@ function shouldSkipCandidate(el) {
     }
   }
   // Don't index elements inside a video slot (video slot controls its own title/subtitle/quote)
-  if (el.closest('.rb-it, .pi') && !isVideoSlot(el)) return true;
+  if (el.closest('.rb-it, .pi, .v-rl-v') && !isVideoSlot(el)) return true;
   // Don't index text wrappers that contain structured sub-blocks
   if (/^(LI|LABEL|LEGEND|BUTTON|TD|TH)$/.test(el.tagName) && el.querySelector('h1,h2,h3,h4,p,div,a,button,input,select,textarea')) {
     return true;
@@ -410,6 +411,17 @@ function applyOverrideToElement(el, override, original) {
         if (st.videoQuote && document.getElementById('pq')) document.getElementById('pq').textContent = st.videoQuote;
       }
       if (typeof window.__psRefresh === 'function') window.__psRefresh();
+    } else if (el.classList.contains('v-rl-v')) {
+      el.dataset.yt = youtubeId;
+      el.dataset.videoUrl = directVideoUrl;
+      if (st.videoQuote && el.querySelector('.v-rl-q q')) el.querySelector('.v-rl-q q').textContent = st.videoQuote;
+      if (st.videoTitle && el.querySelector('.v-rl-q b')) el.querySelector('.v-rl-q b').textContent = st.videoTitle;
+      if (st.videoSubtitle && el.querySelector('.v-rl-q small')) el.querySelector('.v-rl-q small').textContent = st.videoSubtitle;
+      if (thumbUrl) {
+        el.style.backgroundImage = `linear-gradient(rgba(14,39,66,.2),rgba(14,39,66,.78)),url(${thumbUrl})`;
+        el.style.backgroundSize = 'cover';
+        el.style.backgroundPosition = 'center';
+      }
     } else if (el.classList.contains('pst')) {
       const activeStory = document.querySelector('.pi.on') || document.querySelector('.pi');
       if (activeStory && (youtubeId || directVideoUrl)) {
@@ -503,7 +515,7 @@ function applyGlobalSettings(settings, overrides) {
     LinkedIn: settings.socialLinkedin,
     Substack: settings.socialSubstack
   };
-  document.querySelectorAll('.ft-so a').forEach((a) => {
+  document.querySelectorAll('.ft-so a, .v-soc a').forEach((a) => {
     const key = a.getAttribute('data-cms-id');
     if (key && overrides[key]?.hrefUrl) return;
     const label = a.getAttribute('aria-label') || a.getAttribute('title');
