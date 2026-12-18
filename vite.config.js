@@ -19,6 +19,7 @@ export default defineConfig({
         heartHealth: resolve(__dirname, 'client/heart-health.html'),
         podcast: resolve(__dirname, 'client/podcast.html'),
         bookAppointment: resolve(__dirname, 'client/book-appointment.html'),
+        home_v2: resolve(__dirname, 'client/home_v2.html'),
         admin: resolve(__dirname, 'client/admin.html')
       }
     }

@@ -3,7 +3,7 @@
  * Loaded on all 7 public pages.
  */
 
-const SKIP_ANCESTOR_SELECTOR = 'svg, script, style, noscript, [aria-hidden="true"], #pg-about[hidden], #pg-book[hidden]';
+const SKIP_ANCESTOR_SELECTOR = 'svg, script, style, noscript, [aria-hidden="true"], main[hidden], #pg-about[hidden], #pg-book[hidden], #pg-treat[hidden], #pg-pod[hidden], #pg-heart[hidden]';
 
 const CANDIDATE_SELECTOR = [
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',

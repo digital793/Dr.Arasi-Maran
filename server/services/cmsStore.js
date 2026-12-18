@@ -64,6 +64,14 @@ export const PAGE_DEFINITIONS = [
     defaultTitle: 'Book an appointment | Dr. Arasi Maran',
     defaultDescription:
       'Book an OPD consultation or second opinion with Dr. Arasi Maran at Apollo Hospitals (Greams Road) or Kauvery Hospital (Alwarpet), Chennai.'
+  },
+  {
+    slug: 'home_v2',
+    label: 'Home V2',
+    file: 'home_v2.html',
+    defaultTitle: 'Dr. Arasi Maran | Interventional Cardiologist in Chennai',
+    defaultDescription:
+      'Dr. Arasi Maran is an interventional cardiologist at Apollo Hospitals and Kauvery Hospital in Chennai, specializing in complex angioplasty, CTO, and preventive cardiology.'
   }
 ];
 

@@ -3891,7 +3891,8 @@ body:has(#pg-book:not([hidden])) .bar,body:has(#pg-book:not([hidden])) .hz-chat{
 .ab3-wh .ab3-wh-a .btn{flex:1 1 100%}
 }
 @media(prefers-reduced-motion:reduce){.ab3-wh *{transition:none!important}}
-</style></head><body>
+</style><script type="module" src="/src/js/cms-runtime.js"></script>
+</head><body>
 <div class="ld" id="ld" aria-hidden="true"><h1>Dr. Arasi Maran</h1><p>Interventional Cardiologist in Chennai</p><svg><path class="t"/><path class="m" pathLength="1"/></svg><span class="ld-ht" aria-hidden="true"><svg viewBox="0 0 24 22"><defs><clipPath id="ldhc"><path d="M12 21C12 21 2.5 14.6 2.5 8.3 2.5 5.1 5 2.6 8 2.6c1.8 0 3.2.9 4 2.3.8-1.4 2.2-2.3 4-2.3 3 0 5.5 2.5 5.5 5.7C21.5 14.6 12 21 12 21z"/></clipPath><linearGradient id="ldhg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2606A"/><stop offset=".55" stop-color="#E5414B"/><stop offset="1" stop-color="#A50F27"/></linearGradient></defs><path class="lq" clip-path="url(#ldhc)" fill="url(#ldhg)"/><path class="o" pathLength="1" d="M12 21C12 21 2.5 14.6 2.5 8.3 2.5 5.1 5 2.6 8 2.6c1.8 0 3.2.9 4 2.3"/><path class="o" pathLength="1" d="M12 21C12 21 21.5 14.6 21.5 8.3 21.5 5.1 19 2.6 16 2.6c-1.8 0-3.2.9-4 2.3"/></svg></span><button class="ld-sk" type="button" tabindex="-1">Skip</button></div>
 <script>(function(){var h=location.hash;if((!h||h==='#top')&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('ld-on','ld-rest','ld-pre');else{var l=document.getElementById('ld');l&&l.remove()}})()</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="lg-apollo" viewBox="97.5 713.7 38.4 36.7"><path d="M101.468 720.024C103.499 720.096 105.541 720.007 107.57 720.068C107.993 720.081 108.772 721.041 109.067 721.359L110.718 723.112C110.965 723.373 111.122 723.578 111.392 723.838C110.488 725.072 109.35 726.223 108.401 727.432C108.16 727.74 107.862 728.154 107.581 728.416C107.352 728.66 107.154 728.947 106.937 729.205L105.292 731.161C105.036 731.465 104.756 731.875 104.457 732.104C103.627 732.198 102.37 732.087 101.439 732.147C101.379 731.447 101.41 730.255 101.41 729.527L101.417 724.723L101.407 721.882C101.405 721.431 101.37 720.404 101.468 720.024ZM102.698 724.218C103.754 724.087 103.816 724.169 103.688 725.27L104.535 725.278C104.452 724.171 104.413 724.118 105.518 724.217C105.51 723.957 105.508 723.625 105.482 723.373C104.42 723.281 104.448 723.369 104.526 722.249C104.269 722.239 103.918 722.243 103.676 722.225C103.651 722.432 103.706 723.094 103.706 723.364C103.392 723.346 103.011 723.335 102.706 723.29C102.704 723.587 102.71 723.924 102.698 724.218Z" fill="#22809F"/>
@@ -5395,7 +5396,7 @@ const pg=document.getElementById('pg-about');if(pg)new MutationObserver(()=>setT
 /* ===================== Book an appointment ===================== */
 (()=>{const pg=document.getElementById('pg-book'),form=document.getElementById('bq-form');if(!pg||!form)return;
 /* Where requests go. Leave empty until the clinic's receiving address is ready; then set it to a URL that accepts a JSON POST. */
-const BQ_ENDPOINT='';
+const BQ_ENDPOINT='/api/appointments';
 const $=(s,r=pg)=>r.querySelector(s),$$=(s,r=pg)=>[...r.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* clinic days: 0 Sunday … 6 Saturday. Kauvery's days are placeholders until the clinic confirms them. */
