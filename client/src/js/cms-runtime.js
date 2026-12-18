@@ -192,10 +192,67 @@ function setDirectText(el, newText) {
   el.prepend(document.createTextNode(newText));
 }
 
+function cleanOuterHtml(el) {
+  if (!el) return '';
+  const clone = el.cloneNode(true);
+  const stripAttrs = (node) => {
+    if (node.nodeType !== 1) return;
+    node.removeAttribute('data-cms-id');
+    node.removeAttribute('data-cms-selected');
+    node.removeAttribute('data-cms-has-img');
+    node.removeAttribute('data-cms-hidden');
+    node.removeAttribute('data-cms-custom-section');
+    node.removeAttribute('contenteditable');
+    if (node.classList) {
+      ['ap-h', 'ap-t', 'ap-m', 'ap-in', 'rv', 'rv-on', 'hz-c', 'hz-bk', 'hz-pl'].forEach((c) => node.classList.remove(c));
+      if (!node.getAttribute('class')?.trim()) node.removeAttribute('class');
+    }
+    // Remove injected CTA icon helper wrappers so source stays pure
+    node.querySelectorAll(':scope > .hz-ic, :scope > .rv-dim, :scope > .stk-dim').forEach((n) => n.remove());
+    // Unwrap .hz-lb text span back to direct text
+    node.querySelectorAll(':scope > .hz-lb').forEach((lb) => {
+      lb.replaceWith(document.createTextNode(lb.textContent));
+    });
+    // Unwrap .ap-w > span and .wd word wrappers
+    node.querySelectorAll('.ap-w').forEach((w) => {
+      const inner = w.querySelector(':scope > span');
+      w.replaceWith(document.createTextNode((inner || w).textContent));
+    });
+    node.querySelectorAll('span.wd').forEach((w) => {
+      w.replaceWith(document.createTextNode(w.textContent));
+    });
+    [...node.children].forEach(stripAttrs);
+  };
+  stripAttrs(clone);
+  clone.normalize();
+  return clone.outerHTML;
+}
+
+function compileHtmlNode(htmlString) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = String(htmlString || '').trim();
+  const children = [...tpl.content.children].filter((el) => el.tagName !== 'SCRIPT');
+  return children[0] || null;
+}
+
+function upsertScopedStyle(styleId, cssText) {
+  const existing = document.querySelector(`style[data-cms-style="${CSS.escape(styleId)}"]`);
+  const clean = String(cssText || '').trim();
+  if (!clean) {
+    if (existing) existing.remove();
+    return;
+  }
+  const el = existing || document.createElement('style');
+  el.setAttribute('data-cms-style', styleId);
+  el.textContent = clean;
+  if (!existing) document.head.appendChild(el);
+}
+
 function snapshotElement(el) {
   return {
     textContent: getDirectText(el),
     htmlContent: el.innerHTML,
+    outerHtml: cleanOuterHtml(el),
     hrefUrl: el.tagName === 'A' ? el.getAttribute('href') : null,
     targetAttr: el.tagName === 'A' ? el.getAttribute('target') : null,
     srcUrl: el.tagName === 'IMG' ? el.getAttribute('src') : null,
@@ -206,19 +263,80 @@ function snapshotElement(el) {
   };
 }
 
+function injectCustomSectionsFromOverrides(overrides, replaceExisting = false) {
+  if (!overrides || typeof overrides !== 'object') return;
+  const entries = Object.entries(overrides).filter(([k]) => k.startsWith('__custom_section__:'));
+  for (const [key, ov] of entries) {
+    const secId = key.slice('__custom_section__:'.length);
+    if (!secId) continue;
+    const existing = document.querySelector(`[data-cms-custom-section="${CSS.escape(secId)}"]`) || document.getElementById(secId);
+
+    if (ov.hidden && existing) {
+      existing.setAttribute('data-cms-hidden', '1');
+      continue;
+    }
+
+    const st = ov.style || {};
+    if (st.css !== undefined) {
+      upsertScopedStyle(secId, st.css);
+    }
+
+    if (!ov.htmlContent) continue;
+    if (existing && !replaceExisting) {
+      existing.setAttribute('data-cms-custom-section', secId);
+      continue;
+    }
+
+    const node = compileHtmlNode(ov.htmlContent);
+    if (!node) continue;
+    node.setAttribute('data-cms-custom-section', secId);
+    if (!node.id) node.id = secId;
+    node.classList.add('ap-in');
+
+    if (existing) {
+      existing.replaceWith(node);
+      continue;
+    }
+
+    const mainEl = document.querySelector('main') || document.body;
+    const placement = st.placement || 'bottom';
+    const anchorId = st.anchorSectionId || '';
+    const anchor = anchorId ? document.getElementById(anchorId) : null;
+
+    if (anchor && placement === 'before') {
+      anchor.before(node);
+    } else if (anchor && placement === 'after') {
+      anchor.after(node);
+    } else if (placement === 'top') {
+      mainEl.prepend(node);
+    } else {
+      mainEl.append(node);
+    }
+  }
+}
+
 function indexEditableElements() {
   const containers = [
-    ...document.querySelectorAll('body > header, main > section, main > div.hro, main > div.ih, body > footer')
+    ...document.querySelectorAll('body > header, main > section, main > div.hro, main > div.ab6, body > footer')
   ];
   const fallbackContainers = containers.length ? containers : [document.body];
 
   const elementMap = new Map();
   const originalMap = new Map();
+  const sectionElMap = new Map();
   const sections = [];
   const seen = new Set();
 
   fallbackContainers.forEach((container, sIdx) => {
     const meta = getSectionMeta(container, sIdx);
+    const secKey = `__sec__:${meta.id}`;
+    sectionElMap.set(meta.id, container);
+    elementMap.set(secKey, container);
+    originalMap.set(secKey, snapshotElement(container));
+    if (!container.getAttribute('data-cms-id')) {
+      // keep section key reachable without cluttering hover unless explicitly selected
+    }
+
     const sectionItems = [];
     const tagCounters = {};
 
@@ -269,6 +387,7 @@ function indexEditableElements() {
 
       sectionItems.push({
         elementKey: key,
+        sectionId: meta.id,
         tagName: slotVid ? 'video' : (slotImg ? 'img' : tag),
         label: preview || tag.toUpperCase(),
         isImage: slotImg,
@@ -278,26 +397,60 @@ function indexEditableElements() {
       });
     });
 
-    if (sectionItems.length > 0) {
+    const isCustom = container.hasAttribute('data-cms-custom-section');
+    if (sectionItems.length > 0 || isCustom) {
       sections.push({
         id: meta.id,
+        secKey,
         label: meta.label,
+        tagName: container.tagName.toLowerCase(),
+        isCustom,
         items: sectionItems
       });
     }
   });
 
-  return { elementMap, originalMap, sections };
+  return { elementMap, originalMap, sectionElMap, sections };
 }
 
-function applyOverrideToElement(el, override, original) {
-  if (!el) return;
+function applyOverrideToElement(el, override, original, elementMap) {
+  if (!el) return el;
+
+  // Full outerHTML code replacement override
+  if (override?.style?.codeMode === 'outer' && override.htmlContent) {
+    const key = override.elementKey || el.getAttribute('data-cms-id');
+    const newEl = compileHtmlNode(override.htmlContent);
+    if (newEl && el.parentNode) {
+      if (key && !key.startsWith('__sec__:')) newEl.setAttribute('data-cms-id', key);
+      if (el.hasAttribute('data-cms-custom-section')) {
+        newEl.setAttribute('data-cms-custom-section', el.getAttribute('data-cms-custom-section'));
+      }
+      newEl.classList.add('ap-in');
+      el.replaceWith(newEl);
+      if (elementMap && key) elementMap.set(key, newEl);
+      if (override.style?.customCss !== undefined && key) {
+        const cssId = key.startsWith('__sec__:') ? key.slice('__sec__:'.length) : key;
+        upsertScopedStyle(cssId, override.style.customCss);
+      }
+      if (override.hidden) newEl.setAttribute('data-cms-hidden', '1');
+      return newEl;
+    }
+  }
 
   // Restore original first so removed fields revert cleanly
   if (original) {
     if (el.tagName === 'IMG') {
       if (original.srcUrl !== null) el.setAttribute('src', original.srcUrl);
       if (original.altText !== null) el.setAttribute('alt', original.altText);
+    } else if (original.outerHtml && el.hasAttribute('data-cms-code-dirty')) {
+      const restored = compileHtmlNode(original.outerHtml);
+      if (restored && el.parentNode) {
+        const key = el.getAttribute('data-cms-id');
+        if (key) restored.setAttribute('data-cms-id', key);
+        el.replaceWith(restored);
+        if (elementMap && key) elementMap.set(key, restored);
+        el = restored;
+      }
     } else if (!isContainerLink(el)) {
       el.innerHTML = original.htmlContent;
     }
@@ -313,7 +466,7 @@ function applyOverrideToElement(el, override, original) {
     el.removeAttribute('data-cms-hidden');
   }
 
-  if (!override) return;
+  if (!override) return el;
 
   if (el.tagName === 'IMG') {
     if (override.srcUrl) el.setAttribute('src', override.srcUrl);
@@ -468,6 +621,7 @@ function applyOverrideToElement(el, override, original) {
   if (override.hidden) {
     el.setAttribute('data-cms-hidden', '1');
   }
+  return el;
 }
 
 function applyGlobalSettings(settings, overrides) {
@@ -564,7 +718,8 @@ function injectRuntimeVisibilityCss() {
   document.head.appendChild(style);
 }
 
-function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, overrides }) {
+function initVisualEditorBridge(ctx) {
+  let { pageSlug, elementMap, originalMap, sectionElMap, sections, overrides } = ctx;
   document.body.classList.add('cms-editor-active');
 
   const editorStyle = document.createElement('style');
@@ -591,7 +746,7 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
     }
     #cms-hover-badge {
       position: fixed;
-      z-index: 999999;
+      z-index: 999998;
       pointer-events: none;
       background: #1d4ed8;
       color: #fff;
@@ -602,6 +757,39 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
       display: none;
       letter-spacing: .02em;
     }
+    #cms-sel-toolbar {
+      position: fixed;
+      z-index: 999999;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: #0f172a;
+      color: #fff;
+      padding: 4px 6px;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(2,6,23,.32);
+      border: 1px solid rgba(255,255,255,.15);
+      font: 600 11px/1.2 system-ui, -apple-system, sans-serif;
+    }
+    #cms-sel-toolbar button {
+      background: rgba(255,255,255,.1);
+      color: #f8fafc;
+      border: 0;
+      border-radius: 5px;
+      padding: 4px 7px;
+      font: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #cms-sel-toolbar button:hover {
+      background: #2563eb;
+      color: #fff;
+    }
+    #cms-sel-toolbar .cms-tb-tag {
+      color: #93c5fd;
+      padding: 0 4px;
+      font-weight: 700;
+    }
   `;
   document.head.appendChild(editorStyle);
 
@@ -609,10 +797,92 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
   badge.id = 'cms-hover-badge';
   document.body.appendChild(badge);
 
+  const selToolbar = document.createElement('div');
+  selToolbar.id = 'cms-sel-toolbar';
+  selToolbar.innerHTML =
+    '<span class="cms-tb-tag" data-tb-tag>EL</span>' +
+    '<button type="button" data-tb-action="parent" title="Select parent element">↑ Parent</button>' +
+    '<button type="button" data-tb-action="section" title="Select entire section">↑ Section</button>' +
+    '<button type="button" data-tb-action="code" title="Edit HTML & CSS code">&lt;/&gt; Code</button>' +
+    '<button type="button" data-tb-action="add-section" title="Add custom code section below">+ Section</button>';
+  document.body.appendChild(selToolbar);
+
   let editorMode = 'edit';
   let selectedKey = null;
   let inlineEditingEl = null;
   const workingOverrides = structuredClone(overrides || {});
+  const pristineOuterHtmlMap = new Map();
+  originalMap.forEach((orig, k) => {
+    if (orig?.outerHtml) pristineOuterHtmlMap.set(k, orig.outerHtml);
+  });
+
+  function postTree() {
+    window.parent.postMessage(
+      {
+        type: 'CMS_TREE',
+        payload: {
+          pageSlug,
+          sections,
+          overrides: workingOverrides
+        }
+      },
+      '*'
+    );
+  }
+
+  function reindex() {
+    const next = indexEditableElements();
+    elementMap = next.elementMap;
+    sectionElMap = next.sectionElMap;
+    sections = next.sections;
+    next.originalMap.forEach((orig, k) => {
+      if (!pristineOuterHtmlMap.has(k) && orig?.outerHtml) {
+        pristineOuterHtmlMap.set(k, orig.outerHtml);
+      }
+      if (!originalMap.has(k)) {
+        originalMap.set(k, orig);
+      }
+    });
+    // Ensure any dynamically registered parent containers keep working if still in DOM
+    postTree();
+  }
+
+  function positionSelToolbar() {
+    if (editorMode !== 'edit' || !selectedKey) {
+      selToolbar.style.display = 'none';
+      return;
+    }
+    const el = elementMap.get(selectedKey);
+    if (!el || !el.isConnected) {
+      selToolbar.style.display = 'none';
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) {
+      selToolbar.style.display = 'none';
+      return;
+    }
+    const isSec = selectedKey.startsWith('__sec__:') || selectedKey.startsWith('__custom_section__:');
+    selToolbar.querySelector('[data-tb-tag]').textContent = isSec ? 'SECTION' : el.tagName;
+    selToolbar.querySelector('[data-tb-action="parent"]').style.display = isSec ? 'none' : '';
+    selToolbar.querySelector('[data-tb-action="section"]').style.display = isSec ? 'none' : '';
+    selToolbar.style.display = 'flex';
+    const top = Math.max(6, r.top > 38 ? r.top - 34 : Math.min(window.innerHeight - 36, r.bottom + 6));
+    const left = Math.max(8, Math.min(window.innerWidth - 320, r.left));
+    selToolbar.style.top = `${top}px`;
+    selToolbar.style.left = `${left}px`;
+  }
+
+  addEventListener('scroll', positionSelToolbar, { passive: true });
+  addEventListener('resize', positionSelToolbar);
+
+  function findSectionIdForEl(el) {
+    if (!el) return '';
+    for (const [id, secEl] of sectionElMap.entries()) {
+      if (secEl === el || secEl.contains(el)) return id;
+    }
+    return '';
+  }
 
   function serializeElement(key) {
     const el = elementMap.get(key);
@@ -620,14 +890,14 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
     const ov = workingOverrides[key] || {};
     const orig = originalMap.get(key) || {};
     const cs = getComputedStyle(el);
-    const slotIsImg = isImageSlot(el);
-    const slotIsVid = isVideoSlot(el);
-    const containerLink = isContainerLink(el);
+    const isSectionContainer = key.startsWith('__sec__:') || key.startsWith('__custom_section__:');
+    const slotIsImg = !isSectionContainer && isImageSlot(el);
+    const slotIsVid = !isSectionContainer && isVideoSlot(el);
+    const containerLink = !isSectionContainer && isContainerLink(el);
     const slotImgEl = el.tagName === 'IMG' ? el : el.querySelector(':scope > img.cms-slot-img');
     const st = ov.style || {};
 
-    // Check if element sits inside a parent <a> card link (so its href can be edited right from the child too!)
-    const parentA = el.tagName !== 'A' ? el.closest('a[data-cms-id]') : null;
+    const parentA = !isSectionContainer && el.tagName !== 'A' ? el.closest('a[data-cms-id]') : null;
     const parentLinkKey = parentA ? parentA.getAttribute('data-cms-id') : '';
     const parentOv = parentLinkKey ? (workingOverrides[parentLinkKey] || {}) : {};
 
@@ -642,24 +912,40 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
         if (!videoTitle) videoTitle = el.querySelector('.ptx b')?.textContent.trim() || '';
         if (!videoSubtitle) videoSubtitle = el.querySelector('.ptx span')?.textContent.trim() || '';
         if (!videoQuote) videoQuote = el.dataset.q || '';
+      } else if (el.classList.contains('v-rl-v')) {
+        if (!videoTitle) videoTitle = el.querySelector('.v-rl-q b')?.textContent.trim() || '';
+        if (!videoSubtitle) videoSubtitle = el.querySelector('.v-rl-q small')?.textContent.trim() || '';
+        if (!videoQuote) videoQuote = el.querySelector('.v-rl-q q')?.textContent.trim() || '';
       } else if (el.classList.contains('hx-vpz')) {
         if (!videoTitle) videoTitle = el.dataset.videoTitle || el.getAttribute('aria-label') || '';
         if (!videoSubtitle) videoSubtitle = el.querySelector('.hx-dur')?.textContent.trim() || '';
       }
     }
 
-    const canEditText = !slotIsImg && !slotIsVid && !containerLink;
+    const sectionId = findSectionIdForEl(el);
+    const customSecId = el.getAttribute('data-cms-custom-section') || (key.startsWith('__custom_section__:') ? key.slice('__custom_section__:'.length) : '');
+    const cssLookupId = customSecId || (isSectionContainer ? sectionId : key);
+    const existingCss = document.querySelector(`style[data-cms-style="${CSS.escape(cssLookupId)}"]`)?.textContent || st.customCss || st.css || '';
+    const hasBlockChildren = Boolean(el.querySelector('section,article,div,ul,ol,dl,form,table'));
+    const canEditText = !isSectionContainer && !slotIsImg && !slotIsVid && !containerLink && !(el.tagName === 'DIV' && hasBlockChildren);
 
     return {
       elementKey: key,
+      sectionId,
+      isSectionContainer,
+      isCustomSection: Boolean(customSecId),
+      customSectionId: customSecId,
       tagName: slotIsVid ? 'video' : (slotIsImg ? 'img' : el.tagName.toLowerCase()),
       isImage: slotIsImg,
       isVideo: slotIsVid,
       isLink: el.tagName === 'A',
       isContainerLink: containerLink,
       canEditText,
-      hasQuote: el.classList.contains('pi'),
+      hasQuote: el.classList.contains('pi') || el.classList.contains('v-rl-v'),
       textContent: canEditText ? getDirectText(el) : '',
+      outerHtml: cleanOuterHtml(el),
+      originalOuterHtml: pristineOuterHtmlMap.get(key) || orig.outerHtml || cleanOuterHtml(el),
+      customCss: existingCss,
       hrefUrl: el.tagName === 'A' ? (ov.hrefUrl ?? el.getAttribute('href') ?? '') : '',
       openInNewTab: el.tagName === 'A' ? Boolean(st.openInNewTab ?? (el.getAttribute('target') === '_blank')) : false,
       parentLinkKey,
@@ -698,7 +984,53 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
       { type: 'CMS_ELEMENT_SELECTED', payload: serializeElement(key) },
       '*'
     );
+    requestAnimationFrame(positionSelToolbar);
   }
+
+  selToolbar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tb-action]');
+    if (!btn || !selectedKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const act = btn.dataset.tbAction;
+    const el = elementMap.get(selectedKey);
+    if (!el) return;
+
+    if (act === 'parent') {
+      const secId = findSectionIdForEl(el);
+      const secEl = secId ? sectionElMap.get(secId) : null;
+      let p = el.parentElement;
+      while (p && p !== document.body && p !== secEl) {
+        if (/^(DIV|ARTICLE|LI|OL|UL|DL|FIGURE|FORM|SECTION|HEADER|FOOTER|A|BUTTON)$/.test(p.tagName)) {
+          break;
+        }
+        p = p.parentElement;
+      }
+      if (!p || p === document.body || p === secEl) {
+        if (secId) selectKey(`__sec__:${secId}`, false);
+        return;
+      }
+      let pKey = p.getAttribute('data-cms-id');
+      if (!pKey) {
+        const tag = p.tagName.toLowerCase();
+        const same = secEl ? [...secEl.querySelectorAll(tag)].indexOf(p) + 1 : 1;
+        pKey = `${secId || 'page'}.${tag}.wrap${same}`;
+        p.setAttribute('data-cms-id', pKey);
+        elementMap.set(pKey, p);
+        originalMap.set(pKey, snapshotElement(p));
+        pristineOuterHtmlMap.set(pKey, originalMap.get(pKey).outerHtml);
+      }
+      selectKey(pKey, false);
+    } else if (act === 'section') {
+      const secId = findSectionIdForEl(el);
+      if (secId) selectKey(`__sec__:${secId}`, false);
+    } else if (act === 'code') {
+      window.parent.postMessage({ type: 'CMS_OPEN_CODE_TAB', payload: serializeElement(selectedKey) }, '*');
+    } else if (act === 'add-section') {
+      const secId = findSectionIdForEl(el);
+      window.parent.postMessage({ type: 'CMS_OPEN_ADD_SECTION', payload: { anchorSectionId: secId } }, '*');
+    }
+  });
 
   function stopInlineEdit() {
     if (!inlineEditingEl) return;
@@ -801,11 +1133,138 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
       if (editorMode === 'preview') {
         stopInlineEdit();
         badge.style.display = 'none';
+        selToolbar.style.display = 'none';
+      } else {
+        positionSelToolbar();
       }
     }
 
     if (msg.type === 'CMS_SELECT_ELEMENT' && msg.elementKey) {
-      selectKey(msg.elementKey, true);
+      const k = msg.elementKey.startsWith('__custom_section__:')
+        ? '__sec__:' + msg.elementKey.slice('__custom_section__:'.length)
+        : msg.elementKey;
+      selectKey(k, true);
+    }
+
+    if (msg.type === 'CMS_SELECT_PARENT') {
+      selToolbar.querySelector('[data-tb-action="parent"]')?.click();
+    }
+
+    if (msg.type === 'CMS_SELECT_SECTION' && msg.sectionId) {
+      const key = `__sec__:${msg.sectionId}`;
+      if (elementMap.has(key)) {
+        selectKey(key, true);
+        if (msg.openCode) {
+          window.parent.postMessage({ type: 'CMS_OPEN_CODE_TAB', payload: serializeElement(key) }, '*');
+        }
+      }
+    }
+
+    if (msg.type === 'CMS_APPLY_ELEMENT_CODE' && msg.elementKey) {
+      const key = msg.elementKey;
+      const el = elementMap.get(key);
+      if (!el) return;
+      const origOuter = pristineOuterHtmlMap.get(key) || cleanOuterHtml(el);
+      const isCustomSec = el.hasAttribute('data-cms-custom-section');
+      const customSecId = el.getAttribute('data-cms-custom-section') || '';
+      const newEl = compileHtmlNode(msg.outerHtml || '');
+      if (!newEl) return;
+
+      if (key.startsWith('__sec__:') && el.id && !newEl.id) newEl.id = el.id;
+      if (isCustomSec && customSecId) {
+        newEl.setAttribute('data-cms-custom-section', customSecId);
+        if (!newEl.id) newEl.id = customSecId;
+      }
+      newEl.setAttribute('data-cms-code-dirty', '1');
+      newEl.classList.add('ap-in');
+      el.replaceWith(newEl);
+
+      const cssKey = customSecId || (key.startsWith('__sec__:') ? key.slice('__sec__:'.length) : key);
+      if (msg.customCss !== undefined) {
+        upsertScopedStyle(cssKey, msg.customCss);
+      }
+
+      if (isCustomSec && customSecId) {
+        const csKey = `__custom_section__:${customSecId}`;
+        const prev = workingOverrides[csKey] || {};
+        workingOverrides[csKey] = {
+          ...prev,
+          elementKey: csKey,
+          tagName: 'custom-section',
+          htmlContent: cleanOuterHtml(newEl),
+          style: {
+            ...(prev.style || {}),
+            css: msg.customCss !== undefined ? msg.customCss : prev.style?.css || ''
+          }
+        };
+        reindex();
+        selectKey(`__sec__:${customSecId}`, false);
+        window.parent.postMessage(
+          { type: 'CMS_ELEMENT_MUTATED', payload: { elementKey: csKey, patch: workingOverrides[csKey], reindexed: true } },
+          '*'
+        );
+      } else {
+        if (!key.startsWith('__sec__:')) {
+          newEl.setAttribute('data-cms-id', key);
+        }
+        elementMap.set(key, newEl);
+        workingOverrides[key] = {
+          ...(workingOverrides[key] || {}),
+          elementKey: key,
+          tagName: newEl.tagName.toLowerCase(),
+          htmlContent: cleanOuterHtml(newEl),
+          style: {
+            ...(workingOverrides[key]?.style || {}),
+            codeMode: 'outer',
+            originalOuterHtml: origOuter,
+            customCss: msg.customCss !== undefined ? msg.customCss : workingOverrides[key]?.style?.customCss || ''
+          }
+        };
+        reindex();
+        // Re-attach elementMap reference after reindex if section container or custom wrapper
+        if (!elementMap.has(key)) elementMap.set(key, newEl);
+        selectKey(key, false);
+        window.parent.postMessage(
+          { type: 'CMS_ELEMENT_MUTATED', payload: { elementKey: key, patch: workingOverrides[key], reindexed: true } },
+          '*'
+        );
+      }
+    }
+
+    if (msg.type === 'CMS_INSERT_CUSTOM_SECTION' && msg.sectionId && msg.html) {
+      const secId = String(msg.sectionId).replace(/[^a-zA-Z0-9_-]/g, '');
+      const csKey = `__custom_section__:${secId}`;
+      const patch = {
+        elementKey: csKey,
+        tagName: 'custom-section',
+        htmlContent: msg.html,
+        style: {
+          css: msg.css || '',
+          label: msg.label || 'Custom Section',
+          placement: msg.placement || 'after',
+          anchorSectionId: msg.anchorSectionId || ''
+        },
+        hidden: false
+      };
+      workingOverrides[csKey] = patch;
+      injectCustomSectionsFromOverrides({ [csKey]: patch }, true);
+      reindex();
+      selectKey(`__sec__:${secId}`, true);
+      window.parent.postMessage(
+        { type: 'CMS_ELEMENT_MUTATED', payload: { elementKey: csKey, patch, reindexed: true } },
+        '*'
+      );
+    }
+
+    if (msg.type === 'CMS_DELETE_CUSTOM_SECTION' && msg.sectionId) {
+      const secId = String(msg.sectionId).replace(/[^a-zA-Z0-9_-]/g, '');
+      const csKey = `__custom_section__:${secId}`;
+      document.querySelector(`[data-cms-custom-section="${CSS.escape(secId)}"]`)?.remove();
+      document.querySelector(`style[data-cms-style="${CSS.escape(secId)}"]`)?.remove();
+      delete workingOverrides[csKey];
+      selectedKey = null;
+      selToolbar.style.display = 'none';
+      reindex();
     }
 
     if (msg.type === 'CMS_UPDATE_ELEMENT' && msg.elementKey && msg.patch) {
@@ -818,7 +1277,8 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
         elementKey: key,
         tagName: el.tagName.toLowerCase()
       };
-      applyOverrideToElement(el, workingOverrides[key], originalMap.get(key));
+      applyOverrideToElement(el, workingOverrides[key], originalMap.get(key), elementMap);
+      positionSelToolbar();
     }
 
     if (msg.type === 'CMS_RESET_ELEMENT' && msg.elementKey) {
@@ -826,7 +1286,8 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
       const el = elementMap.get(key);
       delete workingOverrides[key];
       if (el) {
-        applyOverrideToElement(el, null, originalMap.get(key));
+        applyOverrideToElement(el, null, originalMap.get(key), elementMap);
+        reindex();
         window.parent.postMessage(
           { type: 'CMS_ELEMENT_SELECTED', payload: serializeElement(key) },
           '*'
@@ -836,36 +1297,20 @@ function initVisualEditorBridge({ pageSlug, elementMap, originalMap, sections, o
 
     if (msg.type === 'CMS_RESET_PAGE') {
       Object.keys(workingOverrides).forEach((k) => delete workingOverrides[k]);
-      elementMap.forEach((el, k) => applyOverrideToElement(el, null, originalMap.get(k)));
-      if (selectedKey) selectKey(selectedKey, false);
+      document.querySelectorAll('[data-cms-custom-section]').forEach((n) => n.remove());
+      document.querySelectorAll('style[data-cms-style]').forEach((n) => n.remove());
+      elementMap.forEach((el, k) => applyOverrideToElement(el, null, originalMap.get(k), elementMap));
+      reindex();
+      if (selectedKey && elementMap.has(selectedKey)) selectKey(selectedKey, false);
+      else selToolbar.style.display = 'none';
     }
 
     if (msg.type === 'CMS_REQUEST_TREE') {
-      window.parent.postMessage(
-        {
-          type: 'CMS_TREE',
-          payload: {
-            pageSlug,
-            sections,
-            overrides: workingOverrides
-          }
-        },
-        '*'
-      );
+      postTree();
     }
   });
 
-  window.parent.postMessage(
-    {
-      type: 'CMS_TREE',
-      payload: {
-        pageSlug,
-        sections,
-        overrides: workingOverrides
-      }
-    },
-    '*'
-  );
+  postTree();
 }
 
 async function initCmsRuntime() {
@@ -884,17 +1329,45 @@ async function initCmsRuntime() {
     }
   }
 
-  const { elementMap, originalMap, sections } = indexEditableElements();
   const overrides = data?.overrides || {};
   const settings = data?.settings || null;
   const seo = data?.seo || null;
 
+  // 1. Inject any custom sections saved in DB that are not yet compiled in HTML
+  injectCustomSectionsFromOverrides(overrides, false);
+
+  // 2. Index elements (including newly injected custom sections)
+  let { elementMap, originalMap, sectionElMap, sections } = indexEditableElements();
+
   if (settings) applyGlobalSettings(settings, overrides);
   if (seo && !window.__CMS_BOOTSTRAP__) applyClientSeo(seo, settings);
 
+  // 3. Pass A: apply outerHTML code overrides first, then re-index any newly added children
+  let hadOuterCode = false;
   for (const [key, ov] of Object.entries(overrides)) {
+    if (key.startsWith('__custom_section__:')) continue;
+    if (ov?.style?.codeMode === 'outer' && ov.htmlContent) {
+      const el = elementMap.get(key);
+      if (el) {
+        applyOverrideToElement(el, ov, originalMap.get(key), elementMap);
+        hadOuterCode = true;
+      }
+    }
+  }
+  if (hadOuterCode) {
+    const next = indexEditableElements();
+    elementMap = next.elementMap;
+    originalMap = next.originalMap;
+    sectionElMap = next.sectionElMap;
+    sections = next.sections;
+  }
+
+  // 4. Pass B: apply visual property/text/image/link/video overrides
+  for (const [key, ov] of Object.entries(overrides)) {
+    if (key.startsWith('__custom_section__:')) continue;
+    if (ov?.style?.codeMode === 'outer' && ov.htmlContent) continue;
     const el = elementMap.get(key);
-    if (el) applyOverrideToElement(el, ov, originalMap.get(key));
+    if (el) applyOverrideToElement(el, ov, originalMap.get(key), elementMap);
   }
 
   if (data) {
@@ -907,6 +1380,7 @@ async function initCmsRuntime() {
       pageSlug,
       elementMap,
       originalMap,
+      sectionElMap,
       sections,
       overrides
     });

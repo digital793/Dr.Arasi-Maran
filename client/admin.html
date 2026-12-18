@@ -158,6 +158,7 @@
               <button type="button" class="wf-mode active" data-mode="edit">Visual Edit</button>
               <button type="button" class="wf-mode" data-mode="preview">Preview</button>
             </div>
+            <button type="button" id="wfAddSectionBtn" class="btn btn-secondary btn-sm" title="Add custom code section">+ Add Section</button>
           </div>
 
           <div class="wf-group">
@@ -165,6 +166,7 @@
             <button type="button" id="wfResetPageBtn" class="btn btn-ghost btn-sm">Reset</button>
             <a id="wfOpenLiveLink" href="/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Live ↗</a>
             <button type="button" id="wfPublishBtn" class="btn btn-primary btn-sm">Save &amp; Publish</button>
+            <button type="button" id="wfGitModalBtn" class="btn btn-dark btn-sm" title="Write HTML/CSS to source files and commit to Git">Source &amp; Git</button>
             <button type="button" id="wfToggleRightBtn" class="btn btn-ghost btn-sm wf-pane-toggle active" title="Toggle Element Inspector">Inspector ◨</button>
           </div>
         </div>
@@ -174,9 +176,12 @@
           <!-- Left Navigator -->
           <aside class="wf-left" id="wfLeftPane">
             <div class="wf-pane-head">
-              <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
                 <strong>Navigator</strong>
-                <button type="button" id="wfCollapseAllBtn" class="mini-link-btn">Collapse all</button>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <button type="button" id="wfNavAddSectionBtn" class="mini-link-btn" style="font-weight:700;">+ Section</button>
+                  <button type="button" id="wfCollapseAllBtn" class="mini-link-btn">Collapse all</button>
+                </div>
               </div>
               <input type="search" id="wfTreeSearch" placeholder="Filter layers..." class="wf-search">
             </div>
@@ -199,9 +204,10 @@
 
           <!-- Right Inspector -->
           <aside class="wf-right">
-            <div class="wf-tabs">
+            <div class="wf-tabs wf-tabs-4">
               <button type="button" class="wf-tab active" data-rtab="element">Element</button>
-              <button type="button" class="wf-tab" data-rtab="page-seo">Page SEO</button>
+              <button type="button" class="wf-tab" data-rtab="code">&lt;/&gt; Code</button>
+              <button type="button" class="wf-tab" data-rtab="page-seo">SEO</button>
               <button type="button" class="wf-tab" data-rtab="changes">Changes <span id="wfChangesCount" class="mini-count">0</span></button>
             </div>
 
@@ -216,6 +222,7 @@
                 <div class="insp-badge-row">
                   <span id="inspTagBadge" class="tag-pill">H1</span>
                   <code id="inspKeyCode" class="key-code"></code>
+                  <button type="button" id="inspJumpCodeBtn" class="mini-link-btn" style="margin-left:auto;flex:none;">&lt;/&gt; Code</button>
                 </div>
 
                 <div id="inspTextGroup" class="insp-group">
@@ -325,7 +332,46 @@
               </div>
             </div>
 
-            <!-- Right Tab 2: Quick Page SEO -->
+            <!-- Right Tab 2: Direct HTML & CSS Code Editor -->
+            <div id="rtab-code" class="wf-rtab">
+              <div id="wfCodeEmpty" class="wf-empty">
+                <p><strong>Select any element or section</strong> on the canvas or in Navigator to inspect and edit its live HTML &amp; CSS code.</p>
+                <button type="button" id="wfCodeAddSecShortcut" class="btn btn-secondary btn-sm" style="margin-top:10px;">+ Create Custom Section</button>
+              </div>
+              <div id="wfCodeForm" class="wf-inspector" hidden>
+                <div class="insp-badge-row">
+                  <span id="codeTagBadge" class="tag-pill">SECTION</span>
+                  <code id="codeKeyCode" class="key-code"></code>
+                </div>
+                <div class="code-nav-bar">
+                  <button type="button" id="codeSelectParentBtn" class="btn btn-ghost btn-sm">↑ Parent</button>
+                  <button type="button" id="codeSelectSectionBtn" class="btn btn-ghost btn-sm">↑ Whole Section</button>
+                  <button type="button" id="codeFormatBtn" class="btn btn-ghost btn-sm" title="Format HTML">Format</button>
+                </div>
+                <label class="code-lbl">
+                  <div class="code-lbl-head">
+                    <span>Element / Section HTML</span>
+                    <small>Tag changes &amp; new children auto-index cleanly</small>
+                  </div>
+                  <textarea id="codeHtmlInput" class="code-area" rows="12" spellcheck="false"></textarea>
+                </label>
+                <label class="code-lbl">
+                  <div class="code-lbl-head">
+                    <span>Scoped CSS (Optional)</span>
+                    <small id="codeCssScopeHint"></small>
+                  </div>
+                  <textarea id="codeCssInput" class="code-area code-area-sm" rows="6" spellcheck="false" placeholder="#sec-id { padding: 64px 0; }"></textarea>
+                </label>
+                <div class="code-actions">
+                  <button type="button" id="codeApplyBtn" class="btn btn-primary btn-sm">Compile &amp; Apply Live</button>
+                  <button type="button" id="codeRevertBtn" class="btn btn-ghost btn-sm">Revert</button>
+                  <button type="button" id="codeDeleteCustomSecBtn" class="btn btn-danger btn-sm" hidden>Delete Section</button>
+                </div>
+                <p class="code-note">After compiling, switch back to <strong>Element</strong> or double-click text/images inside the canvas to edit visually as usual. Click <strong>Source &amp; Git</strong> to write to HTML source &amp; push to Git.</p>
+              </div>
+            </div>
+
+            <!-- Right Tab 3: Quick Page SEO -->
             <div id="rtab-page-seo" class="wf-rtab">
               <form id="wfQuickSeoForm" class="wf-inspector">
                 <label>
@@ -494,6 +540,15 @@
             </div>
           </div>
 
+          <div class="card">
+            <h2>Source Code &amp; GitHub Sync</h2>
+            <div class="form-grid">
+              <label><span>GitHub Repository (owner/repo)</span><input type="text" name="githubRepo" placeholder="digital793/Dr.-Arasi-Maran"></label>
+              <label><span>Target Git Branch</span><input type="text" name="githubBranch" placeholder="main"></label>
+              <label><span>GitHub Personal Access Token (Optional for Hostinger cloud push)</span><input type="password" name="githubToken" autocomplete="new-password" placeholder="ghp_... (uses Contents scope)"></label>
+            </div>
+          </div>
+
           <div class="settings-save-bar">
             <button type="submit" class="btn btn-primary">Save All Site Settings</button>
           </div>
@@ -569,6 +624,99 @@
         <div id="mediaGrid" class="media-grid"></div>
       </section>
     </main>
+  </div>
+
+  <!-- Modal: Add Custom Code Section Studio -->
+  <div id="customSectionModal" class="cms-modal" hidden aria-modal="true" role="dialog" aria-labelledby="csModalTitle">
+    <div class="cms-modal-backdrop" data-close-modal="customSectionModal"></div>
+    <div class="cms-modal-card cms-modal-wide">
+      <div class="cms-modal-head">
+        <div>
+          <h2 id="csModalTitle">Custom Code Section Studio</h2>
+          <p>Write HTML &amp; CSS to add a new section. Once compiled, every heading, text, link, and image inside it becomes visually editable.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="customSectionModal">✕</button>
+      </div>
+      <div class="cms-modal-body">
+        <div class="cs-presets-bar">
+          <span>Starter Templates:</span>
+          <button type="button" class="preset-chip" data-preset="split">Photo + Text Split</button>
+          <button type="button" class="preset-chip" data-preset="cards">3-Column Feature Cards</button>
+          <button type="button" class="preset-chip" data-preset="banner">Highlight CTA Banner</button>
+          <button type="button" class="preset-chip" data-preset="quote">Doctor Quote / Award</button>
+          <button type="button" class="preset-chip" data-preset="blank">Blank Section</button>
+        </div>
+        <div class="cs-meta-grid">
+          <label>
+            <span>Section Title (Navigator label)</span>
+            <input type="text" id="csLabelInput" value="Custom Heart Care Section">
+          </label>
+          <label>
+            <span>Section ID</span>
+            <input type="text" id="csIdInput" value="sec-custom-1">
+          </label>
+          <label>
+            <span>Insert Position</span>
+            <select id="csPlacementSelect">
+              <option value="after">After selected section</option>
+              <option value="before">Before selected section</option>
+              <option value="top">Top of &lt;main&gt;</option>
+              <option value="bottom">Bottom of &lt;main&gt;</option>
+            </select>
+          </label>
+          <label id="csAnchorWrap">
+            <span>Relative To Section</span>
+            <select id="csAnchorSelect"></select>
+          </label>
+        </div>
+        <div class="cs-editors-grid">
+          <label class="code-lbl">
+            <div class="code-lbl-head"><span>Section HTML</span><small>Use standard h2, p, a, img tags for instant visual editing</small></div>
+            <textarea id="csHtmlInput" class="code-area" rows="13" spellcheck="false"></textarea>
+          </label>
+          <label class="code-lbl">
+            <div class="code-lbl-head"><span>Scoped CSS</span><small>Automatically injected cleanly for this section</small></div>
+            <textarea id="csCssInput" class="code-area" rows="13" spellcheck="false"></textarea>
+          </label>
+        </div>
+      </div>
+      <div class="cms-modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="customSectionModal">Cancel</button>
+        <button type="button" id="csCompileInsertBtn" class="btn btn-primary">Compile &amp; Insert Section Live</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Save to Source HTML & Git Sync -->
+  <div id="gitSyncModal" class="cms-modal" hidden aria-modal="true" role="dialog" aria-labelledby="gitModalTitle">
+    <div class="cms-modal-backdrop" data-close-modal="gitSyncModal"></div>
+    <div class="cms-modal-card">
+      <div class="cms-modal-head">
+        <div>
+          <h2 id="gitModalTitle">Save to Source Code &amp; Sync Git</h2>
+          <p>Persist visual code edits &amp; custom sections directly into source HTML files, rebuild bundle, and commit to Git.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="gitSyncModal">✕</button>
+      </div>
+      <div class="cms-modal-body">
+        <div id="gitStatusBanner" class="git-status-box">Checking Git &amp; GitHub status...</div>
+        <div id="gitSummaryBox" class="git-summary-box"></div>
+        <label>
+          <span>Git Commit Message</span>
+          <input type="text" id="gitCommitMsg" placeholder="CMS update: edit section source code">
+        </label>
+        <div class="git-options">
+          <label class="check-row"><input type="checkbox" id="gitOptRebuild" checked><span>Patch <code>client/&lt;page&gt;.html</code> and run <code>vite build</code> into <code>dist/</code></span></label>
+          <label class="check-row"><input type="checkbox" id="gitOptCommit" checked><span>Create Git commit</span></label>
+          <label class="check-row"><input type="checkbox" id="gitOptPush"><span>Push commit to GitHub remote (uses Local Git CLI or configured GitHub Token)</span></label>
+        </div>
+        <div id="gitResultBox" class="git-result-box" hidden></div>
+      </div>
+      <div class="cms-modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="gitSyncModal">Close</button>
+        <button type="button" id="gitExecuteBtn" class="btn btn-primary">Save Source &amp; Commit to Git</button>
+      </div>
+    </div>
   </div>
 
   <!-- Toast Notification -->

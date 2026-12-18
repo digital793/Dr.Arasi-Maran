@@ -83,8 +83,17 @@ export const DEFAULT_SITE_SETTINGS = {
   seoSchemaEnabled: true,
   analyticsGa4Id: '',
   analyticsGtmId: '',
-  customHeadHtml: ''
+  customHeadHtml: '',
+  githubRepo: '',
+  githubBranch: 'main',
+  githubToken: ''
 };
+
+export function sanitizePublicSettings(settings) {
+  if (!settings) return settings;
+  const { githubToken, githubRepo, githubBranch, ...publicOnly } = settings;
+  return publicOnly;
+}
 
 export const DEFAULT_HOSPITALS = [
   {
@@ -219,9 +228,9 @@ export async function updateSiteSettings(patch) {
   const allowedKeys = new Set(Object.keys(DEFAULT_SITE_SETTINGS));
   const cleanPatch = {};
   for (const [k, v] of Object.entries(patch || {})) {
-    if (allowedKeys.has(k)) {
-      cleanPatch[k] = v;
-    }
+    if (!allowedKeys.has(k)) continue;
+    if (k === 'githubToken' && v === '••••••••') continue;
+    cleanPatch[k] = v;
   }
 
   if (isDatabaseConfigured()) {

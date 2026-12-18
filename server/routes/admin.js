@@ -32,6 +32,10 @@ import {
   updatePageSeo,
   updateSiteSettings
 } from '../services/cmsStore.js';
+import {
+  getGitIntegrationStatus,
+  savePageChangesToSourceAndGit
+} from '../services/sourceGitService.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const UPLOADS_DIR = resolve(__dirname, '../../uploads');
@@ -124,10 +128,18 @@ router.get('/overview', async (_req, res, next) => {
 
 /* -------------------- GLOBAL SITE SETTINGS -------------------- */
 
+function maskSettingsForAdmin(settings) {
+  return {
+    ...settings,
+    hasGithubToken: Boolean(settings?.githubToken),
+    githubToken: settings?.githubToken ? '••••••••' : ''
+  };
+}
+
 router.get('/settings', async (_req, res, next) => {
   try {
     const settings = await getSiteSettings();
-    res.json({ success: true, settings });
+    res.json({ success: true, settings: maskSettingsForAdmin(settings) });
   } catch (err) {
     next(err);
   }
@@ -136,7 +148,7 @@ router.get('/settings', async (_req, res, next) => {
 router.put('/settings', async (req, res, next) => {
   try {
     const settings = await updateSiteSettings(req.body || {});
-    res.json({ success: true, settings });
+    res.json({ success: true, settings: maskSettingsForAdmin(settings) });
   } catch (err) {
     next(err);
   }
@@ -204,6 +216,51 @@ router.delete('/pages/:slug', async (req, res, next) => {
   try {
     await clearPageOverrides(req.params.slug);
     res.json({ success: true, pageSlug: req.params.slug, overrides: {} });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/* -------------------- SOURCE HTML & GIT SYNC -------------------- */
+
+router.get('/git/status', async (_req, res, next) => {
+  try {
+    const git = await getGitIntegrationStatus();
+    res.json({ success: true, git });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/pages/:slug/source', async (req, res, next) => {
+  try {
+    const pageSlug = req.params.slug;
+    const {
+      items = [],
+      codeEdits = [],
+      customSections = [],
+      rebuild = true,
+      commitToGit = false,
+      pushToRemote = false,
+      commitMessage = ''
+    } = req.body || {};
+
+    const overrides = await savePageOverrides(pageSlug, Array.isArray(items) ? items : []);
+    const report = await savePageChangesToSourceAndGit(pageSlug, {
+      codeEdits: Array.isArray(codeEdits) ? codeEdits : [],
+      customSections: Array.isArray(customSections) ? customSections : [],
+      rebuild: Boolean(rebuild),
+      commitToGit: Boolean(commitToGit),
+      pushToRemote: Boolean(pushToRemote),
+      commitMessage: String(commitMessage || '')
+    });
+
+    res.json({
+      success: true,
+      pageSlug,
+      overrides,
+      report
+    });
   } catch (err) {
     next(err);
   }

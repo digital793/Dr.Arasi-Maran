@@ -4,7 +4,8 @@ import {
   getHospitals,
   getPageOverrides,
   getPageSeo,
-  getSiteSettings
+  getSiteSettings,
+  sanitizePublicSettings
 } from '../services/cmsStore.js';
 
 const router = Router();
@@ -30,7 +31,7 @@ router.get('/public', async (req, res, next) => {
     res.json({
       success: true,
       pageSlug,
-      settings,
+      settings: sanitizePublicSettings(settings),
       seo,
       overrides,
       hospitals

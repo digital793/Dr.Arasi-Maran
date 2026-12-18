@@ -19,7 +19,8 @@ import {
   getHospitals,
   getPageOverrides,
   getPageSeo,
-  getSiteSettings
+  getSiteSettings,
+  sanitizePublicSettings
 } from './services/cmsStore.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -134,7 +135,13 @@ async function renderPublicPageWithSeo(filePath, pageSlug) {
     headInject.push(`<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');</script>`);
   }
 
-  const bootstrap = { pageSlug, settings, seo, overrides, hospitals };
+  const bootstrap = {
+    pageSlug,
+    settings: sanitizePublicSettings(settings),
+    seo,
+    overrides,
+    hospitals
+  };
   headInject.push(
     `<script>window.__CMS_BOOTSTRAP__=${JSON.stringify(bootstrap).replace(/<\//g, '<\\/')};</script>`
   );
@@ -169,7 +176,7 @@ app.use((req, res, next) => {
   if (req.originalUrl === '/api/admin/media') {
     return next();
   }
-  return express.json({ limit: '512kb' })(req, res, next);
+  return express.json({ limit: '2mb' })(req, res, next);
 });
 
 // Serve uploaded media assets

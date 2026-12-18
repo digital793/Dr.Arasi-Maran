@@ -601,6 +601,8 @@ async function loadEditorPage(slug) {
   $('wfCollapseAllBtn').textContent = 'Collapse all';
   $('wfEmptySelection').hidden = false;
   $('wfInspectorForm').hidden = true;
+  $('wfCodeEmpty').hidden = false;
+  $('wfCodeForm').hidden = true;
   $('wfOpenLiveLink').href = `/${slug}.html`;
   setEditorDirty(false);
 
@@ -689,14 +691,17 @@ document.querySelectorAll('.wf-mode').forEach((btn) => {
   });
 });
 
-document.querySelectorAll('.wf-tab').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.wf-tab').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    document.querySelectorAll('.wf-rtab').forEach((p) => {
-      p.classList.toggle('active', p.id === `rtab-${btn.dataset.rtab}`);
-    });
+function switchRightTab(tabName) {
+  document.querySelectorAll('.wf-tab').forEach((b) => b.classList.toggle('active', b.dataset.rtab === tabName));
+  document.querySelectorAll('.wf-rtab').forEach((p) => {
+    p.classList.toggle('active', p.id === `rtab-${tabName}`);
   });
+  $('wfWorkspace').classList.toggle('wide-code', tabName === 'code');
+  requestAnimationFrame(updateCanvasFit);
+}
+
+document.querySelectorAll('.wf-tab').forEach((btn) => {
+  btn.addEventListener('click', () => switchRightTab(btn.dataset.rtab));
 });
 
 function renderNavigatorTree() {
@@ -713,18 +718,25 @@ function renderNavigatorTree() {
           it.tagName.includes(filter) ||
           it.elementKey.toLowerCase().includes(filter)
       );
-      if (!items.length) return '';
-      const hasSelected = selectedKey && items.some((it) => it.elementKey === selectedKey);
+      if (!items.length && !sec.isCustom) return '';
+      const hasSelected = selectedKey && (
+        selectedKey === sec.secKey ||
+        items.some((it) => it.elementKey === selectedKey)
+      );
       const isCollapsed = !filter && !hasSelected && state.editor.collapsedSections.has(sec.id);
 
       return `
-        <div class="tree-sec ${isCollapsed ? 'collapsed' : ''}" data-sec="${escapeHtml(sec.id)}">
-          <button type="button" class="tree-sec-btn" data-sec-toggle="${escapeHtml(sec.id)}">
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-              <span class="tree-sec-caret">${isCollapsed ? '▸' : '▾'}</span>${escapeHtml(sec.label)}
-            </span>
-            <span style="color:#64748b;font-weight:500;">${items.length}</span>
-          </button>
+        <div class="tree-sec ${isCollapsed ? 'collapsed' : ''} ${sec.isCustom ? 'tree-sec-custom' : ''}" data-sec="${escapeHtml(sec.id)}">
+          <div class="tree-sec-row">
+            <button type="button" class="tree-sec-btn" data-sec-toggle="${escapeHtml(sec.id)}">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                <span class="tree-sec-caret">${isCollapsed ? '▸' : '▾'}</span>${escapeHtml(sec.label)}${sec.isCustom ? ' ✦' : ''}
+              </span>
+              <span style="color:#64748b;font-weight:500;">${items.length}</span>
+            </button>
+            <button type="button" class="tree-sec-act" data-sec-code="${escapeHtml(sec.id)}" title="Edit section HTML/CSS code">&lt;/&gt;</button>
+            <button type="button" class="tree-sec-act" data-sec-add="${escapeHtml(sec.id)}" title="Insert new custom section below">+</button>
+          </div>
           <div class="tree-items">
             ${items.map((it) => `
               <button type="button" class="tree-el ${selectedKey === it.elementKey ? 'active' : ''}" data-key="${escapeHtml(it.elementKey)}">
@@ -748,6 +760,21 @@ function renderNavigatorTree() {
         state.editor.collapsedSections.add(id);
       }
       renderNavigatorTree();
+    });
+  });
+
+  document.querySelectorAll('[data-sec-code]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $('wfIframe').contentWindow?.postMessage(
+        { type: 'CMS_SELECT_SECTION', sectionId: btn.dataset.secCode, openCode: true },
+        '*'
+      );
+    });
+  });
+
+  document.querySelectorAll('[data-sec-add]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openCustomSectionModal(btn.dataset.secAdd, 'after');
     });
   });
 
@@ -780,8 +807,21 @@ function populateInspector(el) {
   $('wfEmptySelection').hidden = true;
   $('wfInspectorForm').hidden = false;
 
-  $('inspTagBadge').textContent = (el.tagName || 'EL').toUpperCase();
+  $('inspTagBadge').textContent = (el.isSectionContainer ? 'SECTION' : (el.tagName || 'EL')).toUpperCase();
   $('inspKeyCode').textContent = el.elementKey;
+
+  // Populate Code Editor tab simultaneously
+  $('wfCodeEmpty').hidden = true;
+  $('wfCodeForm').hidden = false;
+  $('codeTagBadge').textContent = (el.isSectionContainer ? 'SECTION' : (el.tagName || 'EL')).toUpperCase();
+  $('codeKeyCode').textContent = el.elementKey;
+  $('codeHtmlInput').value = formatSimpleHtml(el.outerHtml || '');
+  $('codeCssInput').value = el.customCss || '';
+  const scopeId = el.customSectionId || (el.isSectionContainer ? el.sectionId : el.elementKey);
+  $('codeCssScopeHint').textContent = scopeId ? `Scope: #${scopeId}` : '';
+  $('codeDeleteCustomSecBtn').hidden = !el.isCustomSection;
+  $('codeSelectParentBtn').disabled = Boolean(el.isSectionContainer);
+  $('codeSelectSectionBtn').disabled = Boolean(el.isSectionContainer || !el.sectionId);
 
   $('inspTextGroup').hidden = !el.canEditText;
   $('inspLinkGroup').hidden = !(el.isLink || el.parentLinkKey);
@@ -1038,7 +1078,7 @@ function renderChangesList() {
       <div class="change-card">
         <div style="min-width:0;">
           <strong style="font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(ov.elementKey)}</strong>
-          <small>${escapeHtml((ov.textContent || ov.srcUrl || 'Styled/Hidden').slice(0, 40))}</small>
+          <small>${escapeHtml((ov.style?.label || ov.textContent || ov.srcUrl || (ov.style?.codeMode === 'outer' ? 'HTML/CSS Code Edit' : 'Styled/Hidden')).slice(0, 44))}</small>
         </div>
         <button type="button" class="btn btn-ghost btn-sm jump-change-btn" data-key="${escapeHtml(ov.elementKey)}">Focus</button>
       </div>
@@ -1107,16 +1147,452 @@ window.addEventListener('message', (event) => {
     populateInspector(msg.payload);
   }
 
+  if (msg.type === 'CMS_OPEN_CODE_TAB' && msg.payload) {
+    populateInspector(msg.payload);
+    switchRightTab('code');
+  }
+
+  if (msg.type === 'CMS_OPEN_ADD_SECTION') {
+    openCustomSectionModal(msg.payload?.anchorSectionId || '', 'after');
+  }
+
   if (msg.type === 'CMS_ELEMENT_MUTATED' && msg.payload) {
-    const { elementKey, patch } = msg.payload;
+    const { elementKey, patch, reindexed } = msg.payload;
     state.editor.overrides[elementKey] = patch;
     state.editor.dirtyKeys.add(elementKey);
     setEditorDirty(true);
-    if (state.editor.selected?.elementKey === elementKey) {
+    if (!reindexed && state.editor.selected?.elementKey === elementKey && $('inspText')) {
       $('inspText').value = patch.textContent || '';
     }
     renderChangesList();
     renderNavigatorTree();
+  }
+});
+
+/* ==================== ADVANCED CODE EDITOR, CUSTOM SECTIONS & GIT SYNC ==================== */
+
+function formatSimpleHtml(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const tokens = s.replace(/>\s*</g, '>\n<').split('\n');
+  let indent = 0;
+  const out = [];
+  const voidRe = /^<(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i;
+  for (const line of tokens) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (/^<\//.test(trimmed)) indent = Math.max(0, indent - 1);
+    out.push('  '.repeat(indent) + trimmed);
+    if (/^<[a-zA-Z0-9-]+/.test(trimmed) && !/^<\//.test(trimmed) && !/\/>$/.test(trimmed) && !voidRe.test(trimmed) && !trimmed.includes('</')) {
+      indent++;
+    }
+  }
+  return out.join('\n');
+}
+
+// Enable Tab key indentation inside code textareas
+document.querySelectorAll('.code-area').forEach((ta) => {
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      ta.value = ta.value.slice(0, start) + '  ' + ta.value.slice(end);
+      ta.selectionStart = ta.selectionEnd = start + 2;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (ta.id === 'codeHtmlInput' || ta.id === 'codeCssInput') $('codeApplyBtn').click();
+      if (ta.id === 'csHtmlInput' || ta.id === 'csCssInput') $('csCompileInsertBtn').click();
+    }
+  });
+});
+
+$('inspJumpCodeBtn').addEventListener('click', () => {
+  switchRightTab('code');
+});
+$('wfCodeAddSecShortcut').addEventListener('click', () => openCustomSectionModal('', 'bottom'));
+
+$('codeFormatBtn').addEventListener('click', () => {
+  $('codeHtmlInput').value = formatSimpleHtml($('codeHtmlInput').value);
+});
+
+$('codeSelectParentBtn').addEventListener('click', () => {
+  $('wfIframe').contentWindow?.postMessage({ type: 'CMS_SELECT_PARENT' }, '*');
+});
+
+$('codeSelectSectionBtn').addEventListener('click', () => {
+  const secId = state.editor.selected?.sectionId;
+  if (!secId) return;
+  $('wfIframe').contentWindow?.postMessage({ type: 'CMS_SELECT_SECTION', sectionId: secId, openCode: true }, '*');
+});
+
+$('codeApplyBtn').addEventListener('click', () => {
+  const sel = state.editor.selected;
+  if (!sel) return;
+  const outerHtml = $('codeHtmlInput').value.trim();
+  if (!outerHtml) {
+    toast('HTML code cannot be empty.', 'err');
+    return;
+  }
+  $('wfIframe').contentWindow?.postMessage(
+    {
+      type: 'CMS_APPLY_ELEMENT_CODE',
+      elementKey: sel.elementKey,
+      outerHtml,
+      customCss: $('codeCssInput').value
+    },
+    '*'
+  );
+  toast('Code compiled & applied live to canvas!');
+});
+
+$('codeRevertBtn').addEventListener('click', () => {
+  const sel = state.editor.selected;
+  if (!sel) return;
+  $('codeHtmlInput').value = formatSimpleHtml(sel.outerHtml || '');
+  $('codeCssInput').value = sel.customCss || '';
+  toast('Reverted editor buffer');
+});
+
+$('codeDeleteCustomSecBtn').addEventListener('click', () => {
+  const secId = state.editor.selected?.customSectionId;
+  if (!secId) return;
+  if (!confirm(`Delete custom section "${secId}" from this page?`)) return;
+  delete state.editor.overrides[`__custom_section__:${secId}`];
+  state.editor.dirtyKeys.add(`__custom_section__:${secId}`);
+  setEditorDirty(true);
+  $('wfIframe').contentWindow?.postMessage({ type: 'CMS_DELETE_CUSTOM_SECTION', sectionId: secId }, '*');
+  $('wfCodeEmpty').hidden = false;
+  $('wfCodeForm').hidden = true;
+  $('wfEmptySelection').hidden = false;
+  $('wfInspectorForm').hidden = true;
+  renderChangesList();
+  renderNavigatorTree();
+  toast('Custom section removed from canvas (Save or Sync Source & Git to persist)');
+});
+
+// Modal close helpers
+document.querySelectorAll('[data-close-modal]').forEach((el) => {
+  el.addEventListener('click', () => {
+    const id = el.dataset.closeModal;
+    if ($(id)) $(id).hidden = true;
+  });
+});
+
+function buildSectionPreset(type, id) {
+  if (type === 'split') {
+    return {
+      label: 'Photo & Text Section',
+      html: `<section id="${id}" class="alt cs-split-sec">
+  <div class="w cs-split-grid">
+    <div class="cs-split-media">
+      <img src="/assets/images/doctor-portrait.webp" alt="Dr. Arasi Maran">
+    </div>
+    <div class="cs-split-copy">
+      <h2>Personalized heart care built around you</h2>
+      <p class="lead">Every angiogram, symptom, and treatment option explained in plain words before we choose a plan together.</p>
+      <div class="cta">
+        <a class="btn p" href="book-appointment.html">Book Consultation</a>
+        <a class="btn s" href="treatments.html">Explore Treatments</a>
+      </div>
+    </div>
+  </div>
+</section>`,
+      css: `#${id} .cs-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(28px, 4vw, 60px);
+  align-items: center;
+}
+#${id} .cs-split-media img {
+  width: 100%;
+  border-radius: 28px;
+  display: block;
+  object-fit: cover;
+  max-height: 460px;
+}
+#${id} .cs-split-copy h2 { text-align: left; }
+#${id} .cs-split-copy .lead { text-align: left; margin: 18px 0 28px; }
+@media (max-width: 820px) {
+  #${id} .cs-split-grid { grid-template-columns: 1fr; }
+}`
+    };
+  }
+  if (type === 'cards') {
+    return {
+      label: '3-Column Highlights',
+      html: `<section id="${id}" class="cs-cards-sec">
+  <div class="w">
+    <h2>Why patients choose this clinic</h2>
+    <p class="lead">Evidence-based interventional cardiology with clear guidance at every step.</p>
+    <div class="g3 cs-cards-grid">
+      <article class="cs-card">
+        <h3>25+ Years Experience</h3>
+        <p>Complex coronary angioplasty expertise trained across Chennai and the United States.</p>
+      </article>
+      <article class="cs-card">
+        <h3>Tailored Procedure Plan</h3>
+        <p>Imaging-guided stents and calcium preparation chosen specifically for your arteries.</p>
+      </article>
+      <article class="cs-card">
+        <h3>Long-Term Prevention</h3>
+        <p>Dedicated follow-up covering medicines, rehab, blood pressure, and nutrition.</p>
+      </article>
+    </div>
+  </div>
+</section>`,
+      css: `#${id} .cs-card {
+  background: var(--bg);
+  border: 1px solid var(--b1);
+  border-radius: 24px;
+  padding: 28px;
+}
+#${id} .cs-card h3 { margin-bottom: 10px; }
+@media (max-width: 860px) {
+  #${id} .cs-cards-grid { grid-template-columns: 1fr; }
+}`
+    };
+  }
+  if (type === 'banner') {
+    return {
+      label: 'CTA Callout Banner',
+      html: `<section id="${id}" class="cs-banner-sec">
+  <div class="w">
+    <div class="cs-banner-box">
+      <div>
+        <h2>Need a second opinion on an angiogram?</h2>
+        <p>Bring your reports or CD. We will review every option honestly together.</p>
+      </div>
+      <a class="btn wh" href="book-appointment.html">Book an Appointment</a>
+    </div>
+  </div>
+</section>`,
+      css: `#${id} .cs-banner-box {
+  background: var(--g);
+  color: #fff;
+  border-radius: 28px;
+  padding: clamp(28px, 4vw, 52px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+#${id} .cs-banner-box h2 { color: #fff; text-align: left; font-size: clamp(26px, 3vw, 40px); }
+#${id} .cs-banner-box p { color: rgba(255,255,255,.88); margin-top: 8px; }`
+    };
+  }
+  if (type === 'quote') {
+    return {
+      label: 'Clinical Note & Quote',
+      html: `<section id="${id}" class="alt cs-quote-sec">
+  <div class="w cs-quote-wrap">
+    <blockquote>“Good cardiac care starts with listening carefully and explaining clearly—never rushing a decision.”</blockquote>
+    <p class="cs-quote-author">Dr. Arasi Maran · Interventional Cardiologist, Chennai</p>
+  </div>
+</section>`,
+      css: `#${id} .cs-quote-wrap { max-width: 860px; text-align: center; }
+#${id} blockquote {
+  font-family: Lexend, sans-serif;
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.3;
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+#${id} .cs-quote-author { color: var(--cap); font-weight: 700; }`
+    };
+  }
+  return {
+    label: 'Custom Section',
+    html: `<section id="${id}">
+  <div class="w">
+    <h2>Your custom section title</h2>
+    <p class="lead">Edit this HTML or click any text/button after compiling to edit visually.</p>
+    <div class="cta cc">
+      <a class="btn p" href="book-appointment.html">Learn More</a>
+    </div>
+  </div>
+</section>`,
+    css: `#${id} { padding: clamp(56px, 7vw, 100px) 0; }`
+  };
+}
+
+function openCustomSectionModal(anchorSectionId = '', placement = 'after') {
+  const randId = `sec-custom-${Math.random().toString(36).slice(2, 7)}`;
+  const tree = state.editor.tree || [];
+  const mainSections = tree.filter((s) => s.id !== 'header' && s.id !== 'footer');
+
+  $('csIdInput').value = randId;
+  $('csPlacementSelect').value = anchorSectionId ? placement : (mainSections.length ? 'after' : 'bottom');
+  $('csAnchorSelect').innerHTML = mainSections
+    .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)} (#${escapeHtml(s.id)})</option>`)
+    .join('');
+
+  if (anchorSectionId && mainSections.some((s) => s.id === anchorSectionId)) {
+    $('csAnchorSelect').value = anchorSectionId;
+  } else if (mainSections.length) {
+    $('csAnchorSelect').value = mainSections[mainSections.length - 1].id;
+  }
+
+  const preset = buildSectionPreset('split', randId);
+  $('csLabelInput').value = preset.label;
+  $('csHtmlInput').value = preset.html;
+  $('csCssInput').value = preset.css;
+  $('csAnchorWrap').hidden = $('csPlacementSelect').value === 'top' || $('csPlacementSelect').value === 'bottom';
+  $('customSectionModal').hidden = false;
+}
+
+$('csPlacementSelect').addEventListener('change', (e) => {
+  $('csAnchorWrap').hidden = e.target.value === 'top' || e.target.value === 'bottom';
+});
+
+document.querySelectorAll('.preset-chip').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const id = $('csIdInput').value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || `sec-custom-${Date.now().toString(36)}`;
+    const p = buildSectionPreset(btn.dataset.preset, id);
+    $('csLabelInput').value = p.label;
+    $('csHtmlInput').value = p.html;
+    $('csCssInput').value = p.css;
+  });
+});
+
+$('wfAddSectionBtn').addEventListener('click', () => {
+  openCustomSectionModal(state.editor.selected?.sectionId || '', 'after');
+});
+$('wfNavAddSectionBtn').addEventListener('click', () => {
+  openCustomSectionModal(state.editor.selected?.sectionId || '', 'after');
+});
+
+$('csCompileInsertBtn').addEventListener('click', () => {
+  const secId = $('csIdInput').value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || `sec-custom-${Date.now().toString(36)}`;
+  const html = $('csHtmlInput').value.trim();
+  if (!html) {
+    toast('Please enter section HTML before compiling.', 'err');
+    return;
+  }
+  $('wfIframe').contentWindow?.postMessage(
+    {
+      type: 'CMS_INSERT_CUSTOM_SECTION',
+      sectionId: secId,
+      label: $('csLabelInput').value.trim() || secId,
+      html,
+      css: $('csCssInput').value,
+      placement: $('csPlacementSelect').value,
+      anchorSectionId: $('csAnchorSelect').value
+    },
+    '*'
+  );
+  $('customSectionModal').hidden = true;
+  switchRightTab('element');
+  toast('Custom section compiled! Click any text, button, or image inside it to edit visually.');
+});
+
+/* ---- Source & Git Modal ---- */
+$('wfGitModalBtn').addEventListener('click', async () => {
+  $('gitSyncModal').hidden = false;
+  $('gitResultBox').hidden = true;
+  $('gitCommitMsg').value = `Update ${state.editor.pageSlug}.html via Visual Code Editor`;
+
+  const ovs = Object.values(state.editor.overrides || {});
+  const codeCount = ovs.filter((o) => o.style?.codeMode === 'outer').length;
+  const customCount = ovs.filter((o) => o.elementKey?.startsWith('__custom_section__:')).length;
+  const visualCount = ovs.length - codeCount - customCount;
+
+  $('gitSummaryBox').innerHTML = `
+    <strong>Target Source File:</strong> <code>client/${escapeHtml(state.editor.pageSlug)}.html</code><br>
+    <strong>Pending Payload:</strong> ${customCount} custom section(s), ${codeCount} element/section code edit(s), ${visualCount} visual property edit(s)
+  `;
+
+  try {
+    const data = await api('/git/status');
+    const g = data.git || {};
+    $('gitOptPush').checked = Boolean(g.githubApiConfigured || g.remoteUrl);
+    $('gitStatusBanner').innerHTML = `
+      <div><strong>Local Source:</strong> ${g.localSourceAvailable ? 'Writable' : 'Not found'} &bull;
+      <strong>Git CLI:</strong> ${g.gitCliAvailable ? `Ready (branch <code>${escapeHtml(g.branch)}</code>)` : 'Unavailable'} &bull;
+      <strong>GitHub API:</strong> ${g.githubApiConfigured ? `Configured (<code>${escapeHtml(g.githubRepo)}@${escapeHtml(g.githubBranch)}</code>)` : 'Not configured (can set in Site Settings)'}</div>
+      ${g.lastCommit ? `<div style="margin-top:4px;opacity:.85;">Latest commit: ${escapeHtml(g.lastCommit)}</div>` : ''}
+    `;
+  } catch (err) {
+    $('gitStatusBanner').textContent = `Could not inspect Git status: ${err.message}`;
+  }
+});
+
+$('gitExecuteBtn').addEventListener('click', async () => {
+  const btn = $('gitExecuteBtn');
+  const box = $('gitResultBox');
+  btn.disabled = true;
+  btn.textContent = 'Saving, Compiling & Committing...';
+  box.hidden = true;
+
+  try {
+    const items = Object.values(state.editor.overrides || {});
+    const codeEdits = items
+      .filter((o) => o.style?.codeMode === 'outer' && o.htmlContent)
+      .map((o) => ({
+        elementKey: o.elementKey,
+        tagName: o.tagName,
+        sectionId: o.elementKey.startsWith('__sec__:') ? o.elementKey.slice('__sec__:'.length) : o.elementKey.split('.')[0],
+        originalOuterHtml: o.style?.originalOuterHtml || '',
+        newOuterHtml: o.htmlContent,
+        customCss: o.style?.customCss || ''
+      }));
+
+    const customSections = items
+      .filter((o) => o.elementKey?.startsWith('__custom_section__:'))
+      .map((o) => ({
+        sectionId: o.elementKey.slice('__custom_section__:'.length),
+        htmlContent: o.htmlContent || '',
+        css: o.style?.css || '',
+        placement: o.style?.placement || 'after',
+        anchorSectionId: o.style?.anchorSectionId || '',
+        deleted: Boolean(o.hidden)
+      }));
+
+    const data = await api(`/pages/${state.editor.pageSlug}/source`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        items,
+        codeEdits,
+        customSections,
+        rebuild: $('gitOptRebuild').checked,
+        commitToGit: $('gitOptCommit').checked,
+        pushToRemote: $('gitOptPush').checked,
+        commitMessage: $('gitCommitMsg').value.trim()
+      })
+    });
+
+    state.editor.overrides = data.overrides || state.editor.overrides;
+    state.editor.dirtyKeys.clear();
+    setEditorDirty(false);
+    renderChangesList();
+    renderNavigatorTree();
+    loadOverview();
+
+    const r = data.report || {};
+    box.classList.toggle('warn', Boolean(r.warnings?.length));
+    box.hidden = false;
+    box.innerHTML = `
+      <strong>Saved &amp; Synced!</strong><br>
+      Source HTML updated: <b>${r.sourceUpdated ? 'Yes' : 'No diff'}</b> &bull;
+      Code edits matched: <b>${r.matchedEdits || 0}</b> &bull;
+      Custom sections: <b>${r.customSectionsApplied || 0}</b> &bull;
+      Bundle rebuilt (<code>dist/</code>): <b>${r.rebuiltDist ? 'Yes' : 'Skipped'}</b><br>
+      Git commit: <b>${r.gitCommitted ? 'Yes' : 'No'}</b> (${escapeHtml(r.gitMethod || 'none')}) &bull;
+      Pushed to remote: <b>${r.gitPushed ? 'Yes' : 'No'}</b>
+      ${r.commitInfo ? `<div style="margin-top:4px;"><code>${escapeHtml(r.commitInfo)}</code></div>` : ''}
+      ${r.warnings?.length ? `<ul style="margin:6px 0 0 18px;">${r.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join('')}</ul>` : ''}
+    `;
+    toast('Saved to database, source HTML, and Git!');
+  } catch (err) {
+    box.classList.add('warn');
+    box.hidden = false;
+    box.textContent = err.message;
+    toast(err.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Source & Commit to Git';
   }
 });
 
