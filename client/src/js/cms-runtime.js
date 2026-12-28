@@ -3,6 +3,8 @@
  * Loaded on all 7 public pages.
  */
 
+import { applyClinicSchedule } from './clinic-schedule.js';
+
 const SKIP_TAGS = new Set([
   'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'LINK', 'META', 'SOURCE', 'TRACK'
 ]);
@@ -150,6 +152,7 @@ function getDirectText(el) {
     (c) =>
       (c.tagName === 'SPAN' || c.tagName === 'B' || c.tagName === 'EM') &&
       !c.classList.contains('ar') &&
+      !c.classList.contains('hz-ic') &&
       !c.classList.contains('rg') &&
       !c.classList.contains('hx-pi') &&
       c.textContent.trim().length > 0
@@ -189,6 +192,7 @@ function setDirectText(el, newText) {
     (c) =>
       (c.tagName === 'SPAN' || c.tagName === 'B' || c.tagName === 'EM') &&
       !c.classList.contains('ar') &&
+      !c.classList.contains('hz-ic') &&
       !c.classList.contains('rg') &&
       !c.classList.contains('hx-pi')
   );
@@ -755,22 +759,28 @@ function applyGlobalSettings(settings, overrides) {
     });
   }
 
-  if (settings.footerTagline) {
-    const ftP = document.querySelector('.ft-br p');
-    const key = ftP?.getAttribute('data-cms-id');
-    if (ftP && !(key && overrides[key]?.textContent)) {
-      ftP.textContent = settings.footerTagline;
-    }
+  if (settings.headerCtaText) {
+    document.querySelectorAll('#hd .hb > .btn').forEach((el) => setDirectText(el, settings.headerCtaText));
   }
 
-  if (settings.footerDisclaimer || settings.copyrightText) {
-    const fine = document.querySelector('.ft-bt .fine');
-    const key = fine?.getAttribute('data-cms-id');
-    if (fine && !(key && overrides[key]?.textContent)) {
-      fine.textContent = [settings.footerDisclaimer, settings.copyrightText]
-        .filter(Boolean)
-        .join(' ');
-    }
+  // Footer notices: only the wording after the bold label (and before any links) is replaced
+  const slot = (name) => document.querySelector(`[data-setting="${name}"]`);
+  const setAfterLabel = (el, text) => {
+    const label = el?.querySelector('b');
+    if (!label || !text) return;
+    while (label.nextSibling) label.nextSibling.remove();
+    label.after(' ' + text);
+  };
+  setAfterLabel(slot('footerDisclaimer'), settings.footerDisclaimer);
+  setAfterLabel(slot('footerDisclosure'), settings.footerDisclosure);
+  if (settings.copyrightText && slot('copyrightText')?.firstChild?.nodeType === 3) {
+    slot('copyrightText').firstChild.textContent = settings.copyrightText + ' · ';
+  }
+  const sos = settings.emergencyNotice?.trim().match(/^([^.?!]*[.?!])\s*([\s\S]*)$/);
+  const sosEl = slot('emergencyNotice');
+  if (sos && sosEl?.querySelector('b')) {
+    sosEl.querySelector('b').textContent = sos[1];
+    setAfterLabel(sosEl, sos[2]);
   }
 
   const socialMap = {
@@ -1563,9 +1573,11 @@ async function initCmsRuntime() {
     }
   }
 
-  const overrides = data?.overrides || {};
+  // The 404 page shares the site settings and clinic details, but has no page content or SEO of its own
+  const isNotFound = Boolean(document.getElementById('pg-404'));
+  const overrides = (!isNotFound && data?.overrides) || {};
   const settings = data?.settings || null;
-  const seo = data?.seo || null;
+  const seo = (!isNotFound && data?.seo) || null;
 
   // 1. Inject any custom sections saved in DB that are not yet compiled in HTML
   injectCustomSectionsFromOverrides(overrides, false);
@@ -1574,6 +1586,7 @@ async function initCmsRuntime() {
   let { elementMap, originalMap, sectionElMap, sections } = indexEditableElements();
 
   if (settings) applyGlobalSettings(settings, overrides);
+  applyClinicSchedule(data?.hospitals);
   if (seo && !window.__CMS_BOOTSTRAP__) applyClientSeo(seo, settings);
 
   // 3. Pass A: apply outerHTML code overrides first, then re-index any newly added children

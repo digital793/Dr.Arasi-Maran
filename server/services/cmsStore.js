@@ -15,7 +15,7 @@ export const PAGE_DEFINITIONS = [
     file: 'index.html',
     defaultTitle: 'Dr. Arasi Maran | Interventional Cardiologist in Chennai',
     defaultDescription:
-      'Dr. Arasi Maran is an interventional cardiologist at Apollo Hospitals and Kauvery Hospital in Chennai, specializing in complex angioplasty, CTO, and preventive cardiology.'
+      'Dr. Arasi Maran is an interventional cardiologist at Apollo Hospitals and Kauvery Hospital, Chennai. Her focus is fully blocked arteries (CTO) and complex, high-risk angioplasty.'
   },
   {
     slug: 'about',
@@ -23,7 +23,7 @@ export const PAGE_DEFINITIONS = [
     file: 'about.html',
     defaultTitle: 'About Dr. Arasi Maran | Interventional Cardiologist in Chennai',
     defaultDescription:
-      'Learn about Dr. Arasi Maran’s training, clinical philosophy, and interventional cardiology experience across Chennai.'
+      'Dr. Arasi Maran trained at the Medical University of South Carolina and now sees patients at Apollo Hospitals and Kauvery Hospital in Chennai.'
   },
   {
     slug: 'treatments',
@@ -31,7 +31,7 @@ export const PAGE_DEFINITIONS = [
     file: 'treatments.html',
     defaultTitle: 'What I Treat | Dr. Arasi Maran, Interventional Cardiologist',
     defaultDescription:
-      'Treatments by Dr. Arasi Maran: chronic total occlusions, calcified blockages, high-risk angioplasty, weak kidneys, left main and branch blockages, and heart attack care.'
+      'Fully blocked arteries (CTO), calcified and branch blockages, weak kidneys, high-risk patients, heart attack care and prevention, treated in Chennai.'
   },
   {
     slug: 'heart-health',
@@ -39,7 +39,7 @@ export const PAGE_DEFINITIONS = [
     file: 'heart-health.html',
     defaultTitle: 'Heart Health: Signs, Prevention and Women | Dr. Arasi Maran',
     defaultDescription:
-      'Plain answers on warning signs, heart attack vs cardiac arrest, women’s heart health, preventive checklists, and cardiac FAQs.'
+      'Warning signs of heart disease, when to call 108, prevention, and heart health for women, from interventional cardiologist Dr. Arasi Maran.'
   },
   {
     slug: 'podcast',
@@ -47,7 +47,7 @@ export const PAGE_DEFINITIONS = [
     file: 'podcast.html',
     defaultTitle: 'Infinite Health Podcast | Dr. Arasi Maran',
     defaultDescription:
-      'Watch and listen to Infinite Health by Dr. Arasi Maran: conversations about the heart, food, and living well for longer.'
+      'Infinite Health is Dr. Arasi Maran’s podcast about the heart, food and living well for longer.'
   },
   {
     slug: 'book-appointment',
@@ -55,7 +55,7 @@ export const PAGE_DEFINITIONS = [
     file: 'book-appointment.html',
     defaultTitle: 'Book an Appointment | Dr. Arasi Maran',
     defaultDescription:
-      'Book an OPD consultation or second opinion with Dr. Arasi Maran at Apollo Hospitals (Greams Road) or Kauvery Hospital (Alwarpet), Chennai.'
+      'Request an appointment with Dr. Arasi Maran at Apollo Hospitals, Greams Road, or Kauvery Hospital, Alwarpet, Chennai.'
   }
 ];
 
@@ -67,11 +67,13 @@ export const DEFAULT_SITE_SETTINGS = {
   headerCtaText: 'Book an Appointment',
   footerTagline: 'Interventional cardiologist at Apollo Hospitals and Kauvery Hospital, Chennai.',
   footerDisclaimer:
-    'This website offers general information and does not replace medical advice. In an emergency, call your local emergency number.',
-  copyrightText: '© 2026 Dr. Arasi Maran. Privacy Policy, Medical Disclaimer.',
+    'This website gives general information about heart conditions and treatments. It is not medical advice and does not replace a consultation. The animations are simplified illustrations. Your treatment depends on your own tests, and we decide it together.',
+  footerDisclosure:
+    'Dr. Arasi Maran has worked with medical device and pharmaceutical companies, including [partner brands, to confirm]. Devices are shown to explain how treatments work, not to endorse a brand.',
+  copyrightText: '© 2026 Dr. Arasi Maran · General information, not medical advice',
   emergencyNotice:
-    'If experiencing sudden severe chest pain, shortness of breath, or an acute cardiac crisis, please dial 108 / 1066 or go directly to the nearest hospital emergency room.',
-  socialInstagram: '',
+    'Chest pain right now? Call 108 or go to the nearest emergency department.',
+  socialInstagram: 'https://www.instagram.com/docarasimaran/',
   socialYoutube: '',
   socialLinkedin: '',
   socialSubstack: '',
@@ -89,6 +91,86 @@ export const DEFAULT_SITE_SETTINGS = {
   githubToken: ''
 };
 
+/**
+ * Values this project shipped before the 2026 redesign. Installs that never edited them still have
+ * them stored, so they are read as the new defaults. Anything the clinic edited is left alone.
+ */
+const LEGACY_SETTINGS = {
+  footerDisclaimer: 'This website offers general information and does not replace medical advice. In an emergency, call your local emergency number.',
+  copyrightText: '© 2026 Dr. Arasi Maran. Privacy Policy, Medical Disclaimer.',
+  emergencyNotice: 'If experiencing sudden severe chest pain, shortness of breath, or an acute cardiac crisis, please dial 108 / 1066 or go directly to the nearest hospital emergency room.',
+  socialInstagram: ''
+};
+const LEGACY_DESCRIPTIONS = {
+  'index':
+    'Dr. Arasi Maran is an interventional cardiologist at Apollo Hospitals and Kauvery Hospital in Chennai, specializing in complex angioplasty, CTO, and preventive cardiology.',
+  'about':
+    'Learn about Dr. Arasi Maran’s training, clinical philosophy, and interventional cardiology experience across Chennai.',
+  'treatments':
+    'Treatments by Dr. Arasi Maran: chronic total occlusions, calcified blockages, high-risk angioplasty, weak kidneys, left main and branch blockages, and heart attack care.',
+  'heart-health':
+    'Plain answers on warning signs, heart attack vs cardiac arrest, women’s heart health, preventive checklists, and cardiac FAQs.',
+  'podcast':
+    'Watch and listen to Infinite Health by Dr. Arasi Maran: conversations about the heart, food, and living well for longer.',
+  'book-appointment':
+    'Book an OPD consultation or second opinion with Dr. Arasi Maran at Apollo Hospitals (Greams Road) or Kauvery Hospital (Alwarpet), Chennai.'
+};
+const LEGACY_HOSPITALS = {
+  apollo: {
+    hours: ['Mon – Fri • 9:00 AM – 1:00 PM', 'Monday - Friday, 9:00 AM - 1:00 PM'],
+    days: '[1,2,3,4,5,6]',
+    ranges: '[[540,780],[840,1020],[1020,1140]]',
+    address: 'Greams Road, Thousand Lights, Chennai'
+  },
+  kaveri: {
+    hours: ['Mon – Sat • 3:00 PM – 7:00 PM', 'Monday - Saturday, 3:00 PM - 7:00 PM'],
+    days: '[1,3,5]',
+    ranges: '[[540,780],[840,1020]]',
+    address: '81, TTK Road, Alwarpet, Chennai'
+  }
+};
+
+function upgradeSettings(settings) {
+  const next = { ...settings };
+  for (const [key, old] of Object.entries(LEGACY_SETTINGS)) {
+    if (next[key] === old) next[key] = DEFAULT_SITE_SETTINGS[key];
+  }
+  return next;
+}
+
+function upgradeSeo(map) {
+  const next = {};
+  for (const [slug, seo] of Object.entries(map)) {
+    const old = LEGACY_DESCRIPTIONS[slug];
+    const fresh = PAGE_DEFINITIONS.find((p) => p.slug === slug)?.defaultDescription;
+    next[slug] = { ...seo };
+    for (const key of ['metaDescription', 'ogDescription']) {
+      if (old && next[slug][key] === old) next[slug][key] = fresh;
+    }
+  }
+  return next;
+}
+
+function upgradeHospital(h) {
+  const old = LEGACY_HOSPITALS[h.slug];
+  const fresh = DEFAULT_HOSPITALS.find((d) => d.slug === h.slug);
+  const next = { ...h };
+  if (old && fresh) {
+    if (
+      old.hours.includes(h.opdHours) &&
+      JSON.stringify(h.opdDays) === old.days &&
+      JSON.stringify(h.opdRanges) === old.ranges
+    ) {
+      next.opdHours = fresh.opdHours;
+      next.opdDays = fresh.opdDays;
+      next.opdRanges = fresh.opdRanges;
+    }
+    if (h.address === old.address) next.address = fresh.address;
+  }
+  next.appointmentDays = Array.isArray(h.appointmentDays) ? h.appointmentDays : fresh?.appointmentDays || [];
+  return next;
+}
+
 export function sanitizePublicSettings(settings) {
   if (!settings) return settings;
   const { githubToken, githubRepo, githubBranch, ...publicOnly } = settings;
@@ -99,25 +181,27 @@ export const DEFAULT_HOSPITALS = [
   {
     slug: 'apollo',
     name: 'Apollo Hospitals',
-    address: 'Greams Road, Thousand Lights, Chennai',
-    opdHours: 'Mon – Fri • 9:00 AM – 1:00 PM',
+    address: 'Greams Road, Chennai',
+    opdHours: '9 am – 1 pm',
     phone: '+91 44 2829 0200',
     whatsappUrl:
       'https://wa.me/914428290200?text=Hello%20Dr.%20Arasi%20Maran%20Appointment%20Desk,%20I%20would%20like%20to%20book%20an%20appointment%20at%20Apollo%20Hospitals',
-    opdDays: [1, 2, 3, 4, 5, 6],
-    opdRanges: [[540, 780], [840, 1020], [1020, 1140]],
+    opdDays: [2, 4],
+    appointmentDays: [1],
+    opdRanges: [[540, 780]],
     isActive: true
   },
   {
     slug: 'kaveri',
     name: 'Kauvery Hospital',
-    address: '81, TTK Road, Alwarpet, Chennai',
-    opdHours: 'Mon – Sat • 3:00 PM – 7:00 PM',
+    address: 'Alwarpet, Chennai',
+    opdHours: '9 am – 1 pm',
     phone: '+91 44 4000 6000',
     whatsappUrl:
       'https://wa.me/914440006000?text=Hello%20Dr.%20Arasi%20Maran%20Appointment%20Desk,%20I%20would%20like%20to%20book%20an%20appointment%20at%20Kauvery%20Hospital',
-    opdDays: [1, 3, 5],
-    opdRanges: [[540, 780], [840, 1020]],
+    opdDays: [3, 5],
+    appointmentDays: [1],
+    opdRanges: [[540, 780]],
     isActive: true
   },
   {
@@ -129,6 +213,7 @@ export const DEFAULT_HOSPITALS = [
     whatsappUrl:
       'https://wa.me/914428290200?text=Hello%20Dr.%20Arasi%20Maran%20Team,%20I%20would%20like%20to%20request%20a%20cardiac%20second%20opinion',
     opdDays: [],
+    appointmentDays: [],
     opdRanges: [],
     isActive: true
   }
@@ -213,15 +298,16 @@ export async function getSiteSettings() {
     const rows = await query('SELECT setting_key, setting_value FROM site_settings');
     const merged = { ...DEFAULT_SITE_SETTINGS };
     for (const row of rows) {
+      if (row.setting_key === APPOINTMENT_DAYS_KEY) continue;
       try {
         merged[row.setting_key] = JSON.parse(row.setting_value);
       } catch {
         merged[row.setting_key] = row.setting_value;
       }
     }
-    return merged;
+    return upgradeSettings(merged);
   }
-  return readLocalStore().settings;
+  return upgradeSettings(readLocalStore().settings);
 }
 
 export async function updateSiteSettings(patch) {
@@ -271,9 +357,9 @@ export async function getAllPageSeo() {
         structuredData: r.structured_data || ''
       };
     }
-    return defaults;
+    return upgradeSeo(defaults);
   }
-  return readLocalStore().seo;
+  return upgradeSeo(readLocalStore().seo);
 }
 
 export async function getPageSeo(pageSlug) {
@@ -458,11 +544,20 @@ export async function clearPageOverrides(pageSlug) {
 
 /* ==================== HOSPITALS & OPD SCHEDULE ==================== */
 
+// By-appointment weekdays live in site_settings, so existing databases need no schema change.
+const APPOINTMENT_DAYS_KEY = 'hospitalAppointmentDays';
+
+async function getAppointmentDaysMap() {
+  const rows = await query('SELECT setting_value FROM site_settings WHERE setting_key = ?', [APPOINTMENT_DAYS_KEY]);
+  return parseJsonSafe(rows[0]?.setting_value, {}) || {};
+}
+
 export async function getHospitals() {
   if (isDatabaseConfigured()) {
     const rows = await query('SELECT * FROM hospitals ORDER BY id ASC');
     if (rows.length > 0) {
-      return rows.map((r) => ({
+      const appointmentDays = await getAppointmentDaysMap();
+      return rows.map((r) => upgradeHospital({
         slug: r.slug,
         name: r.name,
         address: r.address,
@@ -471,11 +566,12 @@ export async function getHospitals() {
         whatsappUrl: r.whatsapp_url || '',
         opdDays: parseJsonSafe(r.opd_days_json, []),
         opdRanges: parseJsonSafe(r.opd_ranges_json, []),
+        appointmentDays: appointmentDays[r.slug],
         isActive: Boolean(r.is_active)
       }));
     }
   }
-  return readLocalStore().hospitals;
+  return readLocalStore().hospitals.map(upgradeHospital);
 }
 
 export async function updateHospital(slug, patch) {
@@ -492,6 +588,7 @@ export async function updateHospital(slug, patch) {
     whatsappUrl: String(patch.whatsappUrl ?? current.whatsappUrl ?? '').trim(),
     opdDays: Array.isArray(patch.opdDays) ? patch.opdDays.map(Number) : current.opdDays,
     opdRanges: Array.isArray(patch.opdRanges) ? patch.opdRanges : current.opdRanges,
+    appointmentDays: Array.isArray(patch.appointmentDays) ? patch.appointmentDays.map(Number) : current.appointmentDays,
     isActive: patch.isActive !== undefined ? Boolean(patch.isActive) : current.isActive
   };
 
@@ -511,6 +608,13 @@ export async function updateHospital(slug, patch) {
         updated.isActive ? 1 : 0,
         slug
       ]
+    );
+    const appointmentDays = JSON.stringify({ ...(await getAppointmentDaysMap()), [slug]: updated.appointmentDays });
+    await query(
+      `INSERT INTO site_settings (setting_key, setting_value)
+       VALUES (?, ?)
+       ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`,
+      [APPOINTMENT_DAYS_KEY, appointmentDays]
     );
     return updated;
   }

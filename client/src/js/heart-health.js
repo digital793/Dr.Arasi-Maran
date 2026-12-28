@@ -1,5 +1,5 @@
 /* Heart Health page: Q&A tabs, artery walk, live ECG/VF monitor, protect, women's hearts, checklist, FAQ */
-import { createArtery } from './artery.js';
+import './heart-scene.js';
 import { stackify } from './site-main.js';
 
 const pg = document.getElementById('pg-heart');
@@ -141,13 +141,7 @@ if (pg) {
     [...sec.children].forEach((c) => s.append(c));
     t.append(s);
     sec.append(t);
-    const art = createArtery($('[data-art]', sec));
-    const SC = [
-      { occ: 0.02, flow: 1 },
-      { occ: 0.3, flow: 1 },
-      { occ: 0.68, calc: 0.3, flow: 0.75 },
-      { occ: 0.6, clot: 1, flow: 0.45 }
-    ];
+    const art = window.SX ? window.SX.scene($('[data-art]', sec)) : null;
     const LB = ['Blood flows freely', 'Cholesterol settles in the wall', 'Less blood gets through', 'A clot blocks the artery'];
     const arts = $$('.tr-txt article', sec),
       cn = $('.tr-cn b', sec),
@@ -162,7 +156,7 @@ if (pg) {
         this.k = k;
         cn.textContent = k + 1;
         arts.forEach((a, i) => a.classList.toggle('on', i === k));
-        if (art) art.set(SC[k], LB[k]);
+        if (art) art.set(k, LB[k]);
       }
     };
     P.paint(RM ? 3 : 0, RM ? 1 : 0, true);

@@ -368,6 +368,32 @@ $('settingsForm').addEventListener('submit', async (e) => {
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+const toTime = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+const toMinutes = (hhmm) => {
+  const [h, m] = String(hhmm || '').split(':').map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+};
+const clockLabel = (min) => {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}`;
+};
+
+function dayPills(name, label, selected) {
+  return `
+    <div>
+      <span style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">${label}</span>
+      <div class="day-checks">
+        ${WEEKDAYS.map((d, idx) => `
+          <label class="day-pill">
+            <input type="checkbox" name="${name}" value="${idx}" ${(selected || []).includes(idx) ? 'checked' : ''}>
+            <span>${d}</span>
+          </label>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
 async function loadHospitals() {
   const data = await api('/hospitals');
   state.hospitals = data.hospitals;
@@ -381,23 +407,17 @@ async function loadHospitals() {
         <div class="form-grid">
           <label><span>Hospital Name</span><input type="text" name="name" value="${escapeHtml(h.name)}"></label>
           <label><span>Address</span><input type="text" name="address" value="${escapeHtml(h.address)}"></label>
-          <label><span>OPD Hours Display</span><input type="text" name="opdHours" value="${escapeHtml(h.opdHours)}"></label>
+          ${h.slug === 'general'
+            ? `<label><span>Hours Display</span><input type="text" name="opdHours" value="${escapeHtml(h.opdHours)}"></label>`
+            : `<label><span>Clinic Starts</span><input type="time" name="opdStart" required value="${toTime(h.opdRanges?.[0]?.[0] ?? 540)}"></label>
+          <label><span>Clinic Ends</span><input type="time" name="opdEnd" required value="${toTime(h.opdRanges?.at(-1)?.[1] ?? 780)}"></label>`}
           <label><span>Appointment Desk Phone</span><input type="text" name="phone" value="${escapeHtml(h.phone)}"></label>
           <label><span>WhatsApp Link</span><input type="url" name="whatsappUrl" value="${escapeHtml(h.whatsappUrl || '')}"></label>
           ${h.slug === 'general' ? '' : `
-            <div>
-              <span style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Active OPD Weekdays</span>
-              <div class="day-checks">
-                ${WEEKDAYS.map((d, idx) => `
-                  <label class="day-pill">
-                    <input type="checkbox" name="opdDays" value="${idx}" ${(h.opdDays || []).includes(idx) ? 'checked' : ''}>
-                    <span>${d}</span>
-                  </label>
-                `).join('')}
-              </div>
-            </div>
+            ${dayPills('opdDays', 'Clinic Days', h.opdDays)}
+            ${dayPills('appointmentDays', 'By-Appointment Days', h.appointmentDays)}
+            <label class="check-row"><input type="checkbox" name="isActive" ${h.isActive ? 'checked' : ''}><span>Enabled on Booking Page</span></label>
           `}
-          <label class="check-row"><input type="checkbox" name="isActive" ${h.isActive ? 'checked' : ''}><span>Enabled on Booking Page</span></label>
           <button type="submit" class="btn btn-primary btn-sm">Save Hospital</button>
         </div>
       </form>
@@ -409,22 +429,38 @@ async function loadHospitals() {
       e.preventDefault();
       const slug = form.dataset.slug;
       const fd = new FormData(form);
-      const opdDays = [...form.querySelectorAll('input[name="opdDays"]:checked')].map((c) => Number(c.value));
+      const picked = (name) => [...form.querySelectorAll(`input[name="${name}"]:checked`)].map((c) => Number(c.value));
+      const schedule = {};
+      if (slug === 'general') {
+        schedule.opdHours = fd.get('opdHours');
+      } else {
+        const start = toMinutes(fd.get('opdStart'));
+        const end = toMinutes(fd.get('opdEnd'));
+        if (start === null || end === null || end <= start) {
+          toast('Clinic end time must be after the start time', 'err');
+          return;
+        }
+        schedule.opdRanges = [[start, end]];
+        schedule.opdHours = `${clockLabel(start)} – ${clockLabel(end)}`;
+        schedule.opdDays = picked('opdDays');
+        // a regular clinic day is never also "by appointment"
+        schedule.appointmentDays = picked('appointmentDays').filter((d) => !schedule.opdDays.includes(d));
+        schedule.isActive = form.querySelector('input[name="isActive"]').checked;
+      }
       try {
         await api(`/hospitals/${slug}`, {
           method: 'PUT',
           body: JSON.stringify({
             name: fd.get('name'),
             address: fd.get('address'),
-            opdHours: fd.get('opdHours'),
             phone: fd.get('phone'),
             whatsappUrl: fd.get('whatsappUrl'),
-            opdDays,
-            isActive: form.querySelector('input[name="isActive"]').checked
+            ...schedule
           })
         });
         toast('Hospital & OPD settings updated');
         loadHospitals();
+        reloadEditorCanvas();
       } catch (err) {
         toast(err.message, 'err');
       }

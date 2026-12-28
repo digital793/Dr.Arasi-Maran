@@ -1,5 +1,6 @@
 /* Book an appointment page: hospital & date selector, live summary, /api/appointments submission */
 import { DrMaranAPI } from './api-client.js';
+import { onClinics, getClinics, dayPlurals } from './clinic-schedule.js';
 
 const pg = document.getElementById('pg-book');
 const form = document.getElementById('bq-form');
@@ -9,28 +10,20 @@ if (pg && form) {
   const $$ = (s, r = pg) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-  const H = {
-    apollo: {
-      n: 'Apollo Hospitals',
-      a: 'Greams Road, Chennai',
-      days: [2, 4],
-      time: '10 am – 2 pm',
-      t0: '100000',
-      t1: '140000',
-      tel: '+91 XXXXXXXXXX',
-      href: 'tel:+91XXXXXXXXXX',
-      logo: '#lg-apollo'
-    },
-    kaveri: {
-      n: 'Kauvery Hospital',
-      a: 'Alwarpet, Chennai',
-      days: [1, 3, 5, 6],
-      time: 'By appointment. The desk will suggest a time.',
-      tel: '+91 XXXXXXXXXX',
-      href: 'tel:+91XXXXXXXXXX',
-      logo: '#lg-kauv'
-    }
-  };
+  /* clinic days, hours and phones come from the admin's Hospitals & OPD tab */
+  const LOGO = { apollo: '#lg-apollo', kaveri: '#lg-kauv' };
+  const toH = (clinics) =>
+    Object.fromEntries(
+      Object.values(clinics)
+        .filter((c) => c.active)
+        .map((c) => [
+          c.slug,
+          { ...c, n: c.name, a: c.address, time: c.hours || 'The desk will suggest a time', href: c.tel, tel: c.phone, logo: LOGO[c.slug] }
+        ])
+    );
+  let H = toH(getClinics());
+  const isAppt = (h, d) => h.appointmentDays.includes(d.getDay());
+  const when = (h, d) => (isAppt(h, d) || !h.hours ? 'by appointment' : h.hours);
   const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const WDL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -111,15 +104,17 @@ if (pg && form) {
     }
     const h = H[hosp],
       t = today();
-    hint.textContent =
-      hosp === 'apollo'
-        ? 'I’m at Apollo on Tuesdays and Thursdays. Here are the next few weeks.'
-        : 'Kauvery is by appointment. Pick a day that suits you.';
+    hint.textContent = [
+      h.days.length ? `I’m at ${h.short} on ${dayPlurals(h.days)}.` : '',
+      h.appointmentDays.length ? `${dayPlurals(h.appointmentDays)} are by appointment.` : ''
+    ]
+      .filter(Boolean)
+      .join(' ') || 'The desk will suggest a day. Tick “Any day is fine” below.';
     let k = 0;
     for (let i = 1; i <= 28; i++) {
       const d = new Date(t);
       d.setDate(t.getDate() + i);
-      if (!h.days.includes(d.getDay())) continue;
+      if (!h.bookable.includes(d.getDay())) continue;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'bq-d';
@@ -130,11 +125,11 @@ if (pg && form) {
       b.setAttribute('aria-checked', day && iso(day) === iso(d) ? 'true' : 'false');
       b.setAttribute('aria-label', nice(d));
       b.tabIndex = -1;
-      b.innerHTML = `<small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><i>${MO[d.getMonth()]}</i><em>${hosp === 'apollo' ? '10 – 2' : 'Open'}</em>`;
+      b.innerHTML = `<small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><i>${MO[d.getMonth()]}</i><em>${isAppt(h, d) ? 'By appt.' : h.hoursTiny || 'Open'}</em>`;
       b.addEventListener('click', () => pickDay(d));
       daysBox.append(b);
     }
-    if (day && !h.days.includes(day.getDay())) day = null;
+    if (day && !h.bookable.includes(day.getDay())) day = null;
     roving();
     daysBox.scrollLeft = 0;
     requestAnimationFrame(() =>
@@ -186,6 +181,7 @@ if (pg && form) {
   };
   function sync() {
     const h = H[hosp];
+    heading();
     const hn = $('[data-s=hn]'),
       ha = $('[data-s=ha]'),
       hc = $('[data-s=hcard]'),
@@ -206,7 +202,7 @@ if (pg && form) {
       dd.textContent = nd;
       flip(dd);
     }
-    const nt = h ? h.time : 'Shown once you pick a hospital';
+    const nt = h ? (day && isAppt(h, day) ? 'By appointment. The desk will suggest a time.' : h.time) : 'Shown once you pick a hospital';
     if (dt.textContent !== nt) {
       dt.textContent = nt;
       flip(dt);
@@ -216,7 +212,7 @@ if (pg && form) {
       $('b', call).textContent = h.tel;
     }
     $('[data-s=h]', form).textContent = h ? h.n : 'No hospital yet';
-    $('[data-s=d]', form).textContent = day ? short(day) + (hosp === 'apollo' ? ', 10 am – 2 pm' : '') : flex.checked ? 'Any day' : 'No day yet';
+    $('[data-s=d]', form).textContent = day ? short(day) + (h ? ', ' + when(h, day) : '') : flex.checked ? 'Any day' : 'No day yet';
     $$('.bq-step').forEach((s) => {
       const n = s.dataset.step;
       s.classList.toggle('done', n === '1' ? !!h : n === '2' ? !!(day || flex.checked) : false);
@@ -311,7 +307,7 @@ if (pg && form) {
     const payload = {
       hospital: hosp,
       date: day ? iso(day) : null,
-      callWindow: H[hosp].time,
+      callWindow: day ? (isAppt(H[hosp], day) ? 'By appointment' : H[hosp].time) : 'Any clinic day',
       flexible: flex.checked,
       name: $('#bq-name').value.trim(),
       phone: '+91 ' + $('#bq-phone').value.trim(),
@@ -350,7 +346,7 @@ if (pg && form) {
     o('hosp').textContent = d.hospitalName;
     o('phone').textContent = d.phone;
     o('hfull').textContent = d.hospitalName + ', ' + H[hosp].a.split(',')[0];
-    o('day').textContent = day ? nice(day) + (hosp === 'apollo' ? ', 10 am – 2 pm' : '') : 'Any day the desk suggests';
+    o('day').textContent = day ? nice(day) + ', ' + when(H[hosp], day) : 'Any day the desk suggests';
     o('reason').textContent = d.reason + (d.patient === 'Returning patient' ? ', returning patient' : '');
     const cal = o('cal');
     cal.hidden = !day;
@@ -360,14 +356,15 @@ if (pg && form) {
       nx.setDate(day.getDate() + 1);
       const de = iso(nx).replace(/-/g, '');
       const h = H[hosp];
-      const dates = h.t0 ? `${ds}T${h.t0}/${ds}T${h.t1}` : `${ds}/${de}`,
+      const timed = h.t0 && !isAppt(h, day);
+      const dates = timed ? `${ds}T${h.t0}/${ds}T${h.t1}` : `${ds}/${de}`,
         title = `Appointment request: Dr. Arasi Maran, ${h.n}`,
         det = 'Requested day. The appointment desk will call to confirm the time.';
       o('gcal').href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
         title
       )}&dates=${dates}&ctz=Asia/Kolkata&details=${encodeURIComponent(det)}&location=${encodeURIComponent(h.n + ', ' + h.a)}`;
       o('ics').onclick = () => {
-        const ev = h.t0
+        const ev = timed
           ? `DTSTART;TZID=Asia/Kolkata:${ds}T${h.t0}\r\nDTEND;TZID=Asia/Kolkata:${ds}T${h.t1}`
           : `DTSTART;VALUE=DATE:${ds}\r\nDTEND;VALUE=DATE:${de}`;
         const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Dr Arasi Maran//Booking//EN\r\nBEGIN:VEVENT\r\nUID:${Date.now()}@drarasimaran\r\nDTSTAMP:${new Date()
@@ -422,6 +419,36 @@ if (pg && form) {
     $('input[name=hospital]').focus();
   });
 
+  /* the heading follows the chosen hospital */
+  const head = $('[data-bqh]'),
+    lead = $('[data-bql]');
+  const HEAD0 = head?.innerHTML,
+    LEAD0 = lead?.textContent;
+  let shown = '';
+  function heading() {
+    if (!head || !lead || shown === hosp) return;
+    shown = hosp;
+    const h = H[hosp];
+    const visits = h && [
+      h.days.length ? dayPlurals(h.days) + (h.hoursTo ? ', ' + h.hoursTo : '') : '',
+      h.appointmentDays.length ? `${dayPlurals(h.appointmentDays)} by appointment` : ''
+    ].filter(Boolean).join(', and ');
+    [head, lead].forEach((el) => el.classList.add('bq-sw'));
+    setTimeout(
+      () => {
+        if (h) {
+          head.innerHTML = `Book at <em>${h.short}</em>.`;
+          lead.textContent = `${h.area}. ${visits ? visits + '. ' : ''}The desk will call you to confirm the time.`;
+        } else {
+          head.innerHTML = HEAD0;
+          lead.textContent = LEAD0;
+        }
+        [head, lead].forEach((el) => el.classList.remove('bq-sw'));
+      },
+      RM ? 0 : 200
+    );
+  }
+
   // Read initial hospital & weekday from query params (?hospital=apollo&day=2) or legacy hash
   const sp = new URLSearchParams(location.search);
   let reqHosp = (sp.get('hospital') || '').toLowerCase();
@@ -445,11 +472,27 @@ if (pg && form) {
     for (let i = 1; i <= 14; i++) {
       const d = new Date(t);
       d.setDate(t.getDate() + i);
-      if (d.getDay() === wd && H[hosp].days.includes(d.getDay())) {
+      if (d.getDay() === wd && H[hosp].bookable.includes(d.getDay())) {
         pickDay(d);
         break;
       }
     }
   }
+  onClinics((clinics) => {
+    H = toH(clinics);
+    Object.values(clinics).forEach((c) => {
+      const card = $(`input[name=hospital][value=${c.slug}]`)?.closest('label');
+      if (card) card.style.display = c.active ? '' : 'none';
+    });
+    if (hosp && !H[hosp]) {
+      const r = $('input[name=hospital]:checked');
+      if (r) r.checked = false;
+      hosp = '';
+      day = null;
+    }
+    if (hosp) shown = null; // hours in the heading may have changed
+    renderDays();
+    sync();
+  });
   requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.add('bq-in')));
 }

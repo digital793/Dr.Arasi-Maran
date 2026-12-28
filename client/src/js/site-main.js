@@ -794,6 +794,19 @@ $$('img').forEach((i) => {
   foot.className = 'nv-foot';
   foot.style.setProperty('--i', links.length);
   foot.innerHTML = `<a class="btn p" href="book-appointment.html">Book an Appointment</a><a class="nv-call" href="${tel}"><span>Call the desk</span><b>${num}</b></a><p class="nv-sos"><strong>Chest pain right now?</strong> Call 108 or go to the nearest emergency department.</p>`;
+  /* same profiles as the footer, so the admin's social links apply here too */
+  const soc = document.createElement('div');
+  soc.className = 'nv-soc';
+  ['Instagram', 'LinkedIn'].forEach((name) => {
+    const src = document.querySelector(`.v-soc a[aria-label="${name}"]`);
+    if (!src) return;
+    const a = src.cloneNode(true);
+    a.removeAttribute('aria-label');
+    [...a.attributes].filter((x) => x.name.startsWith('data-cms')).forEach((x) => a.removeAttribute(x.name));
+    a.append(name);
+    soc.append(a);
+  });
+  if (soc.children.length) foot.append(soc);
   nv.append(foot);
 
   let last = null;
@@ -1202,12 +1215,13 @@ $$('img').forEach((i) => {
 
   /* What I treat (Home) */
   const COND = [
-    ['Fully blocked arteries', '1757152962882-6bf8495b324d', 'Sometimes a heart artery has been completely closed for months. This is called a <em>chronic total occlusion</em>. Many people are told that bypass surgery or tablets are the only choices. In some cases, the artery can be reopened with angioplasty through the wrist or groin.', 'I look at your angiogram and tell you honestly whether that is possible for you.'],
-    ['Calcified blockages', '1618939304347-e91b1f33d2ab', 'Over the years, <em>calcium</em> can build up inside a blockage and make it hard, like bone. A balloon may not open it well, and a stent may not expand fully.', 'There are special tools that prepare the calcium first. Which one fits depends on your artery.'],
-    ['High-risk patients', '1513224502586-d1e602410265', 'A <em>weak heart</em>, weak lungs or other illnesses can make angioplasty riskier. For some patients, a small pump or balloon can support the heart during the procedure.', 'We decide together whether the benefit is worth the risk.'],
-    ['Weak kidneys', '1559757175-053139280de2', 'The dye used to see the arteries can strain kidneys that already work poorly. I plan these procedures to use <em>as little dye as I can</em>, and may use ultrasound from inside the artery to guide the stent.', 'Bring your latest kidney blood test (creatinine) when you see me.'],
-    ['Blockages at a branch', '1460672985063-6764ac8b9c74', 'Blockages where an artery divides, including the <em>left main artery</em>, need careful planning so that neither branch is closed off.', 'I am a founding member of the American Bifurcation Club, a group focused on exactly these cases.'],
-    ['Prevention', '1776436989630-b01e7ae11b03', 'Most heart attacks build up over years. Knowing your <em>blood pressure, cholesterol and sugar</em> early gives you time to act. I also see women with heart concerns before, during and after pregnancy.', 'I talk about this every week on Infinite Health.']
+    ['Fully blocked arteries','1757152962882-6bf8495b324d','Sometimes a heart artery has been completely closed for months. This is called a <em>chronic total occlusion</em>, and reopening these arteries is my main focus. Many people are told that bypass surgery or tablets are the only choices. Often, the artery can be reopened with angioplasty through the wrist or groin.','I look at your angiogram and tell you honestly whether that is possible for you.'],
+    ['Complex and calcified blockages','1618939304347-e91b1f33d2ab','Over the years, <em>calcium</em> can build up inside a blockage and make it hard, like bone. A balloon may not open it well, and a stent may not expand fully.','Special tools prepare the calcium first. Imaging from inside the artery shows which one fits.'],
+    ['Blockages at a branch','1460672985063-6764ac8b9c74','Blockages where an artery divides, including the <em>left main artery</em>, need careful planning so that neither branch is closed off.','I am a founding member of the American Bifurcation Club, a group focused on exactly these cases.'],
+    ['Weak kidneys','1559757175-053139280de2','The dye used to see the arteries can strain kidneys that already work poorly. I plan these procedures to use <em>as little dye as I can</em>, and use ultrasound from inside the artery to guide the stent.','Bring your latest kidney blood test (creatinine) when you see me.'],
+    ['High-risk patients','1513224502586-d1e602410265','A <em>weak heart</em>, weak lungs or other illnesses can make angioplasty riskier. Pressures measured inside the heart show whether a pump or balloon should support it during the procedure.','Hard cases are planned with the heart team, and we decide together.'],
+    ['Heart attack care','1619025873875-59dfdd2bbbd6','When a clot suddenly blocks an artery, <em>emergency angioplasty</em> reopens it and a stent keeps it open. The sooner it opens, the more heart muscle is saved.','Chest pain right now? Call 108. Don’t drive yourself.'],
+    ['Prevention and metabolic care','1776436989630-b01e7ae11b03','Most heart attacks build up over years. I treat <em>high blood pressure, high cholesterol, diabetes and metabolic syndrome</em>, both before any heart problem and after a stent or heart attack. I also see women with heart concerns before, during and after pregnancy.','I talk about this every week on Infinite Health.']
   ];
   $$('[data-wt]').forEach((list) => {
     const sec = list.closest('section');
@@ -1232,11 +1246,32 @@ $$('img').forEach((i) => {
       nm.textContent = COND[k][0];
     };
     set(0);
-    const wtIO = new IntersectionObserver(
-      (es) => es.forEach((e) => { if (e.isIntersecting) set(A.indexOf(e.target)); }),
-      { rootMargin: '-46% 0px -46% 0px' }
-    );
-    A.forEach((a) => wtIO.observe(a));
+    /* the item whose text sits closest to the middle of the photo is the active one */
+    const stg = $('.v-wt-stage', sec);
+    let tk = 0;
+    const pick = () => {
+      tk = 0;
+      const sr = stg.getBoundingClientRect();
+      const mid = sr.height ? sr.top + sr.height / 2 : innerHeight / 2;
+      let best = 0;
+      let d = 1e9;
+      A.forEach((a, j) => {
+        const c = ($('h3', a).getBoundingClientRect().top + $('.note', a).getBoundingClientRect().bottom) / 2;
+        const dd = Math.abs(c - mid);
+        if (dd < d) {
+          d = dd;
+          best = j;
+        }
+      });
+      set(best);
+    };
+    const req = () => {
+      if (!tk) tk = requestAnimationFrame(pick);
+    };
+    addEventListener('scroll', req, { passive: true });
+    addEventListener('resize', req);
+    new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) req(); })).observe(list);
+    req();
   });
 
   /* Plan tabs (Home) */
@@ -1513,25 +1548,22 @@ $$('img').forEach((i) => {
   /* Instagram strip (Home) */
   $$('[data-ig]').forEach((st) => {
     const row = $('.v-ig-row', st);
-    const ECG =
-      '<svg class="pe" viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14h40l4 -3 4 3h4l3 3 4 -14 4 18 3 -7h8l5 -4 5 4h29"/></svg>';
-    const R = (img, pos, cap) => ({ t: 'reel', img, pos, cap });
-    const P = (cls, k, b) => ({ t: 'post', cls, k, b });
+    /* the reels, newest first: id and a short label for screen readers */
     const ITEMS = [
-      R(HERO_IMG, '62% 22%', 'Chest pain is not the only warning sign'),
-      P('nv', 'Heart health', 'Three signs your heart needs a check'),
-      R(PORTRAIT_IMG, '50% 18%', 'Stent or bypass? How I decide'),
-      P('sk', 'Explained', 'What calcium does inside an artery'),
-      R(HERO_IMG, '75% 35%', 'Heart disease in women'),
-      P('nv', 'Infinite Health', 'A new episode every week'),
-      P('wh', 'Before your visit', 'Bring your angiogram CD'),
-      R(PORTRAIT_IMG, '50% 40%', 'The first year after a stent'),
-      P('sk', 'Prevention', 'Small habits, a steady heart')
+      ['DhRaF05gs4b', 'Why gym attendance jumps every Monday'],
+      ['DhN-o6jsZQm', 'January 2? The race has already started'],
+      ['DhK2LDzSBfp', 'Can you reverse plaque in your arteries?'],
+      ['DhE4dgWNseY', 'Holiday weight gain is smaller than you think'],
+      ['Dg9WMpQyKVy', 'The 2002 headline that changed how women saw HRT'],
+      ['Dg7spKAPwNH', 'The resolution failure statistic with no study behind it'],
+      ['Dg0wk9wvdMD', 'The exercise that lowers blood pressure like a medicine'],
+      ['DgyhfrEg5LB', 'Natural does not mean harmless'],
+      ['Dgnvq_6PqLC', 'A 40% blockage today can rupture tomorrow'],
+      ['DgmtazySUXM', 'A milestone birthday'],
+      ['Dgixw3NSBSY', 'Walking shoes and dumbbells for a longer life']
     ];
-    const card = (it) =>
-      it.t === 'reel'
-        ? `<a class="v-ig-c reel" href="https://www.instagram.com/" target="_blank" rel="noopener" tabindex="-1" draggable="false"><img src="${it.img}" alt="" style="object-position:${it.pos}" draggable="false"><span class="rb" aria-hidden="true"></span><span class="cap">${it.cap}</span></a>`
-        : `<a class="v-ig-c post ${it.cls}" href="https://www.instagram.com/" target="_blank" rel="noopener" tabindex="-1" draggable="false"><span class="pp"><small>${it.k}</small><b>${it.b}</b>${ECG}</span></a>`;
+    const card = ([id, cap]) =>
+      `<a class="v-ig-c reel ig" href="https://www.instagram.com/reel/${id}/" target="_blank" rel="noopener" tabindex="-1" draggable="false" aria-label="Watch on Instagram: ${cap}"><iframe src="https://www.instagram.com/reel/${id}/embed/" title="${cap}" loading="lazy" scrolling="no" tabindex="-1" aria-hidden="true"></iframe><span class="rb" aria-hidden="true"></span></a>`;
     const set = ITEMS.map(card).join('');
     row.innerHTML = `<div class="v-ig-tr">${set}</div><div class="v-ig-tr" aria-hidden="true">${set}</div>`;
     let x = 0,
@@ -1547,7 +1579,11 @@ $$('img').forEach((i) => {
       drag = null,
       vel = 0,
       moved = 0;
-    const meas = () => { w = row.firstElementChild.getBoundingClientRect().width; };
+    const meas = () => {
+      w = row.firstElementChild.getBoundingClientRect().width;
+      const c = $('.v-ig-c', row);
+      if (c) row.style.setProperty('--s', c.offsetHeight / 500);
+    };
     addEventListener(
       'scroll',
       () => {

@@ -76,14 +76,11 @@ CREATE TABLE IF NOT EXISTS hospitals (
 
 INSERT INTO hospitals (slug, name, address, opd_hours, phone, opd_days_json, opd_ranges_json)
 VALUES
-  ('apollo', 'Apollo Hospitals', 'Greams Road, Thousand Lights, Chennai', 'Monday - Friday, 9:00 AM - 1:00 PM', '+91 44 2829 0200', '[1,2,3,4,5,6]', '[[540,780],[840,1020],[1020,1140]]'),
-  ('kaveri', 'Kauvery Hospital', '81, TTK Road, Alwarpet, Chennai', 'Monday - Saturday, 3:00 PM - 7:00 PM', '+91 44 4000 6000', '[1,3,5]', '[[540,780],[840,1020]]'),
+  ('apollo', 'Apollo Hospitals', 'Greams Road, Chennai', '9 am – 1 pm', '+91 44 2829 0200', '[2,4]', '[[540,780]]'),
+  ('kaveri', 'Kauvery Hospital', 'Alwarpet, Chennai', '9 am – 1 pm', '+91 44 4000 6000', '[3,5]', '[[540,780]]'),
   ('general', 'Second Opinion & Reports Review', 'Digital & In-Person Clinical Review, Chennai', 'Review feedback within 24-48 hours', '+91 44 2829 0200', '[]', '[]')
-ON DUPLICATE KEY UPDATE
-  name = VALUES(name),
-  address = VALUES(address),
-  opd_hours = VALUES(opd_hours),
-  phone = VALUES(phone);
+-- keep whatever the clinic has saved in the admin when this script is run again
+ON DUPLICATE KEY UPDATE slug = VALUES(slug);
 
 CREATE TABLE IF NOT EXISTS appointments (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

@@ -1,5 +1,6 @@
 /* About page interactive modules: hero, angioplasty explainer, pinned sections, map journey, week schedule */
 import { stackify } from './site-main.js';
+import './heart-scene.js';
 
 const pg = document.getElementById('pg-about');
 if (pg) {
@@ -487,6 +488,14 @@ if (pg) {
       },
       rings
     };
+
+    /* the lit cut-away takes over from the drawing when WebGL/canvas scenes are available */
+    const scene = window.SX && window.SX.scene(stage, 'ap');
+    if (scene) {
+      const follow = () => scene.set(Math.max(0, tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true')), '');
+      new MutationObserver(follow).observe(q('.ab3p-steps'), { attributes: true, subtree: true, attributeFilter: ['aria-selected'] });
+      follow();
+    }
   })();
 
   /* ---------- Pinned sections, treatments, credentials, journey map, stack, parallax ---------- */
@@ -792,7 +801,6 @@ if (pg) {
     const qAll = (s, r = g) => [...r.querySelectorAll(s)];
     const days = qAll('.ab3-wh-wk button'),
       hs = qAll('.ab3-wh-h'),
-      xs = qAll('.ab3-wh-x'),
       ind = g.querySelector('.ab3-wh-ind'),
       wk = g.querySelector('.ab3-wh-wk');
     const NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -820,13 +828,13 @@ if (pg) {
         b.tabIndex = i === d ? 0 : -1;
       });
       const h = days[d].dataset.h;
-      xs.forEach((x) => {
+      qAll('.ab3-wh-x').forEach((x) => {
         const on = x.dataset.h === h;
         x.classList.toggle('on', on);
         if (on) {
           x.querySelector('.ab3-wh-day').textContent = (d === today ? 'Today, ' : '') + NAMES[d];
           const bk = x.querySelector('.btn.p');
-          if (bk && h !== 'x') {
+          if (bk && (h === 'a' || h === 'k')) {
             bk.setAttribute('href', `book-appointment.html?hospital=${h === 'a' ? 'apollo' : 'kaveri'}&day=${d}`);
           }
         }
@@ -860,6 +868,7 @@ if (pg) {
       })
     );
     pick(today);
+    window.addEventListener('cms:ready', () => pick(cur)); // clinic days may have changed in the admin
     addEventListener('resize', place);
     new ResizeObserver(place).observe(wk);
     if (document.fonts) document.fonts.ready.then(place);

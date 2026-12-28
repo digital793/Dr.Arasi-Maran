@@ -190,6 +190,10 @@ app.use('/api/cms', cmsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use(apiNotFoundHandler);
 
+// Addresses used by the static design hand-off
+app.get(/^\/what-i-treat(\.html)?\/?$/, (_req, res) => res.redirect(301, '/treatments.html'));
+app.get(/^\/book(\.html)?\/?$/, (_req, res) => res.redirect(301, '/book-appointment.html'));
+
 // Serve built Vite multi-page frontend in production (or when dist/ exists)
 if (existsSync(distDir)) {
   // Server-side SEO + CMS bootstrap injection for public HTML pages
@@ -215,7 +219,7 @@ if (existsSync(distDir)) {
   );
 
   app.use((req, res) => {
-    res.status(404).sendFile(resolve(distDir, 'index.html'));
+    res.status(404).sendFile(resolve(distDir, '404.html'));
   });
 } else {
   app.get('/', (_req, res) => {
